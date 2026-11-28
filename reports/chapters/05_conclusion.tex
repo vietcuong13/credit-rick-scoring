@@ -1,0 +1,144 @@
+% Chương này tổng hợp kết quả, khuyến nghị thực tiễn, giới hạn, và hướng phát triển
+\chapter{KẾT LUẬN}
+
+\section{Các Kết Quả Chính}
+
+Dự án đã thực thi thành công một quy trình hoàn chỉnh để giải quyết bài toán dự báo rủi ro tín dụng. Những đạt được chính bao gồm:
+
+\begin{itemize}
+
+    \item \textbf{ROC-AUC cao nhất là 0.7545} (XGBoost Tuned), vượt trội so với Baseline Logistic Regression (0.7477), tương ứng mức tăng 0.68 điểm phần trăm.
+
+    \item \textbf{Recall cao nhất là 0.5712} (XGBoost Tuned), có nghĩa mô hình bắt được 57.1\% số khách hàng thực tế sẽ vỡ nợ - giảm thiểu đáng kể rủi ro bỏ sót (False Negative).
+
+    \item \textbf{Feature Engineering hiệu quả:} Đặc trưng \textit{late\_payment\_count} được tạo từ kỹ nghệ đặc trưng đạt tầm quan trọng hàng đầu (33.58\%), khẳng định giá trị của việc trích xuất các chỉ số tài chính có ý nghĩa.
+
+    \item \textbf{SMOTE xử lý hiệu quả:} Việc cân bằng lớp bằng SMOTE giúp các mô hình học được ranh giới quyết định của nhóm khách hàng quỵt nợ tốt hơn, tránh bị thiên kiến về lớp đa số.
+    
+    \item \textbf{Ensemble Learning vượt trội:} Ensemble models (LightGBM, XGBoost) cải thiện ROC-AUC khoảng 0.4--0.7\% so với Baseline, cho thấy khả năng bắt các mối quan hệ phi tuyến của gradient boosting.
+
+\end{itemize}
+
+\section{Đánh Giá và So Sánh Hiệu Năng}
+
+Bảng 4.1 (cập nhật) trình bày so sánh hiệu năng giữa các mô hình trên tập kiểm thử:
+
+\begin{table}[H]
+    \centering
+    \caption{So sánh hiệu năng giữa các mô hình trên tập kiểm thử}
+    \label{tab:model_comparison_updated}
+    \begin{tabular}{|l|c|c|c|c|}
+        \hline
+        \rowcolor{Gray}
+        \textbf{Mô hình} & \textbf{ROC-AUC} & \textbf{F1-Score} & \textbf{Recall} & \textbf{Precision} \\ \hline
+        Logistic Regression (Baseline) & 0.7477 & 0.4617 & 0.3542 & 0.6629 \\ \hline
+        LightGBM (Default) & 0.7520 & 0.4950 & 0.5072 & 0.4835 \\ \hline
+        XGBoost (Default) & 0.7498 & 0.4954 & 0.5057 & 0.4855 \\ \hline
+        XGBoost (Tuned) & 0.7545 & 0.5042 & 0.5712 & 0.4512 \\ \hline
+        LightGBM (Tuned) & 0.7536 & 0.5052 & 0.5697 & 0.4538 \\ \hline
+    \end{tabular}
+\end{table}
+
+XGBoost Tuned là mô hình đạt ROC-AUC cao nhất (0.7545) và Recall cao nhất (0.5712), cho thấy khả năng phân biệt tổng thể tốt nhất cũng như khả năng phát hiện khách hàng vỡ nợ cao nhất trong bộ thí nghiệm. LightGBM Tuned đứng ngay sau với ROC-AUC = 0.7536 và F1-Score cao nhất (0.5052), thể hiện sự cân bằng tốt hơn giữa Precision và Recall.
+
+Một điểm đáng chú ý là Logistic Regression (Baseline) đạt Precision rất cao (0.6629) do xu hướng dự báo thận trọng --- ít dự báo vỡ nợ hơn, nhưng khi dự báo thì khá chính xác. Tuy nhiên, Recall chỉ đạt 0.3542, tức là bỏ sót đến 64.6\% trường hợp vỡ nợ thực tế, điều này không chấp nhận được trong bối cảnh quản lý rủi ro tín dụng. Quá trình Optuna tuning mang lại cải thiện ổn định khoảng 0.3--0.5\% ROC-AUC so với các mô hình mặc định, xác nhận giá trị của Bayesian Optimization dù mức tăng không đột phá.
+
+\section{Ứng Dụng Thực Tế}
+
+Mô hình \textbf{XGBoost Tuned} được đề xuất để triển khai vào hệ thống thẩm định tự động của ngân hàng với những lợi ích:
+
+\begin{itemize}
+
+    \item Với ROC-AUC = 0.7545 và Recall = 0.5712, mô hình cho thấy khả năng phân biệt tốt giữa khách hàng có nguy cơ vỡ nợ và khách hàng không vỡ nợ, đồng thời phát hiện được hơn một nửa số trường hợp rủi ro thực tế.
+
+    \item Hỗ trợ quyết định cấp hạn mức tín dụng cá nhân hóa dựa trên xác suất vỡ nợ dự báo.
+
+    \item Giảm tỷ lệ nợ xấu thông qua sàng lọc sớm khách hàng có nguy cơ quỵt nợ trước cấp tín dụng.
+    
+    \item Feature importance rõ ràng giúp team quản lý rủi ro giải thích quyết định cho khách hàng và các cơ quan quản lý.
+    
+    \item Trong trường hợp ưu tiên tốc độ inference trong môi trường production, LightGBM Tuned là lựa chọn thay thế phù hợp với hiệu năng tương đương (ROC-AUC = 0.7536, F1 = 0.5052) nhưng tốc độ suy luận nhanh hơn.
+
+\end{itemize}
+
+\subsection{Khuyến Nghị Chi Tiết}
+
+\begin{table}[H]
+    \centering
+    \caption{Khuyến Nghị Model Theo Business Context}
+    \label{tab:recommendation}
+    \begin{tabular}{|l|l|l|}
+        \hline
+        \rowcolor{Gray}
+        \textbf{Mục Tiêu Ngân Hàng} & \textbf{Model Khuyến Nghị} & \textbf{Chỉ số tham chiếu} \\ \hline
+        Tối thiểu hóa rủi ro vỡ nợ (bắt nhiều nhất) & XGBoost Tuned & Recall = 0.5712 \\ \hline
+        Cân bằng hiệu năng tổng thể & XGBoost Tuned & ROC-AUC = 0.7545 \\ \hline
+        Cân bằng Precision và Recall & LightGBM Tuned & F1 = 0.5052 \\ \hline
+        Hiệu năng vận hành trong production & LightGBM Tuned & Tốc độ inference nhanh hơn \\ \hline
+    \end{tabular}
+\end{table}
+
+\section{Giới Hạn và Hạn Chế}
+
+Mặc dù mô hình đạt kết quả tốt, vẫn tồn tại một số hạn chế cần lưu ý:
+
+\begin{itemize}
+
+    \item \textbf{Dữ liệu thời gian cố định:} Tập dữ liệu chỉ từ năm 2005 (Đài Loan), không đại diện xu hướng kinh tế hiện tại. Điều kiện kinh tế, lãi suất, lạm phát thời kỳ 2005 khác xa so với hiện nay.
+    
+    \item \textbf{Phạm vi địa lý hẹp:} Dữ liệu chỉ từ một quốc gia (Đài Loan), không nhất thiết áp dụng cho các nước khác có nền kinh tế hoặc hành vi tiêu dùng khác.
+    
+    \item \textbf{Không bao gồm tín hiệu phi cấu trúc:} Model chỉ sử dụng 24 biến cấu trúc từ lịch sử giao dịch. Không có:
+    \begin{itemize}
+        \item \textit{Text features} từ dữ liệu văn bản.
+        \item \textit{Image features} từ giấy tờ định danh.
+        \item \textit{Alternative data} như lịch sử mua hàng trực tuyến.
+        \item \textit{Macroeconomic features} như lãi suất hay chỉ số kinh tế vĩ mô.
+    \end{itemize}
+    
+    \item \textbf{Tính lỗi thời của dữ liệu:} Tập dữ liệu từ năm 2005 không phản ánh được những thay đổi trong hành vi tiêu dùng hiện đại như mua trước trả sau (BNPL), ví điện tử, hay các cú sốc kinh tế lớn như đại dịch COVID-19.
+    
+    \item \textbf{Hạn chế của SMOTE:} Mặc dù SMOTE cải thiện hiệu năng, nhưng không hoàn toàn mô phỏng được phân phối thực tế của các tổ chức có tỷ lệ vỡ nợ thấp hơn (5--10\%).
+    
+    \item \textbf{Precision còn hạn chế:} Mức Precision tương đối thấp của các mô hình Tuned (khoảng 0.45) cho thấy tỷ lệ cảnh báo sai (False Positive) còn cao, cần cân nhắc khi triển khai để tránh từ chối cấp tín dụng oan cho khách hàng tốt.
+    
+    \item \textbf{Interpretability vs. Accuracy tradeoff:} Gradient boosting là ``black box'' --- khó giải thích hơn Logistic Regression. Regulatory (như Basel III) có thể yêu cầu mô hình giải thích được.
+
+\end{itemize}
+
+\section{Hướng Phát Triển Tiếp Theo}
+
+\begin{itemize}
+
+    \item \textbf{Mô hình Deep Learning:} Sử dụng Neural Networks chuyên dụng cho dữ liệu dạng bảng như TabNet hay NODE để so sánh mức trích xuất đặc trưng tự động với các mô hình cây, hoặc LSTM cho dữ liệu time-series thanh toán.
+    
+    \item \textbf{Multimodal Learning:} Kết hợp dữ liệu cấu trúc với dữ liệu văn bản và hình ảnh giấy tờ.
+
+    \item \textbf{Model Explainability:} Tích hợp SHAP (SHapley Additive exPlanations) hoặc LIME để giải thích quyết định model cho stakeholders.
+
+    \item \textbf{Online Learning \& Retraining:} Xây dựng pipeline MLOps để:
+    \begin{itemize}
+        \item Tái huấn luyện model định kỳ với dữ liệu mới.
+        \item Phát hiện model drift (performance degradation) và cảnh báo sớm.
+        \item A/B testing giữa các phiên bản model.
+    \end{itemize}
+
+    \item \textbf{Federated Learning:} Huấn luyện trên dữ liệu của nhiều ngân hàng mà vẫn giữ được privacy.
+    
+    \item \textbf{Tối ưu hóa đa mục tiêu (Multi-objective Optimization):} Thay vì chỉ tối ưu hóa ROC-AUC, có thể thiết kế hàm mục tiêu gắn liền với lợi nhuận kinh doanh thực tế để mô hình phù hợp hơn với từng tổ chức.
+
+\end{itemize}
+
+\section{Tài Nguyên Mã Nguồn Mở (Source Code)}
+
+Để đảm bảo tính minh bạch, khả năng tái lập (reproducibility) và đóng góp cho cộng đồng học thuật, toàn bộ mã nguồn của dự án này --- bao gồm các quy trình tiền xử lý dữ liệu, huấn luyện mô hình, tinh chỉnh siêu tham số và kịch bản đánh giá --- đều được mã nguồn mở công khai.
+
+\begin{itemize}
+    \item \textbf{Kho lưu trữ GitHub:} \url{https://github.com/binh2308/credit-risk-scoring}
+    \item \textbf{Ngôn ngữ \& Công nghệ lõi:} Python 3.10+, Scikit-learn, XGBoost, LightGBM, Optuna, SHAP.
+    \item \textbf{Hướng dẫn sử dụng:} Tại kho lưu trữ có đính kèm tệp \texttt{README.md} cung cấp đầy đủ hướng dẫn cài đặt môi trường độc lập (thông qua \texttt{requirements.txt}) và thực thi đường ống (pipeline) tự động để tái tạo lại toàn bộ kết quả của báo cáo này.
+\end{itemize}
+
+\section{Kết Luận Cuối}
+
+Qua dự án này, chúng tôi đã xây dựng một mô hình \textbf{dự báo rủi ro tín dụng hiệu quả}, trong đó XGBoost Tuned là lựa chọn nổi bật nếu ưu tiên ROC-AUC và Recall tối đa, còn LightGBM Tuned là phương án phù hợp nếu ưu tiên F1 cân bằng và tốc độ production. Mô hình không chỉ đạt độ chính xác tốt mà còn cung cấp \textbf{feature importance rõ ràng}, giúp team quản lý rủi ro hiểu được các yếu tố chính gây ra vỡ nợ. Kỹ nghệ đặc trưng (\textit{Feature Engineering}) tỏ rõ giá trị, với \texttt{late\_payment\_count} chiếm 33.58\% tầm quan trọng trong mô hình tốt nhất --- chứng minh rằng \textit{\textbf{domain knowledge}} kết hợp với \textit{\textbf{machine learning}} là cách tiếp cận đúng cho các bài toán tài chính.

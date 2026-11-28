@@ -1,0 +1,233 @@
+\documentclass[a4paper, 12pt]{report}
+\usepackage{array}
+\usepackage[table, dvipsnames, x11names]{xcolor}
+\makeatletter
+\def\insert@pcolumn{\insert@column}
+\makeatother
+\usepackage{tabularray}
+\usepackage{booktabs}
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{mathptmx}
+\usepackage[left=2.5cm, right=2cm, top=3cm, bottom=2.5cm]{geometry}
+\usepackage{indentfirst}
+\usepackage{setspace}
+\renewcommand{\baselinestretch}{1.3}
+
+\usepackage{amsmath, amsfonts, amssymb, latexsym}
+\usepackage{gensymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{wrapfig}
+\usepackage{subfig}
+\usepackage{enumitem}
+\setlist[itemize]{noitemsep, topsep=0pt}
+\usepackage{titlesec}
+\usepackage[bottom]{footmisc}
+\usepackage{xurl}
+
+\usepackage{tikz}
+\usetikzlibrary{calc}
+
+\definecolor{Gray}{gray}{0.9}
+\definecolor{hcmutBlue}{RGB}{0, 60, 179}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage[unicode]{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    citecolor=hcmutBlue,
+    linkcolor=black,
+    urlcolor=hcmutBlue
+}
+
+\newcommand{\schoolHeader}{%
+    \begin{minipage}{0.1\textwidth}
+        \includegraphics[width=1.2cm, height=1.2cm, keepaspectratio]{images/HCMUT_Logo.png}
+    \end{minipage}%
+    \begin{minipage}{0.85\textwidth}
+        \bfseries\color{hcmutBlue}
+        Trường Đại Học Bách Khoa Tp.Hồ Chí Minh \\
+        Khoa Khoa Học \& Kỹ Thuật Máy Tính
+    \end{minipage}
+}
+
+\fancypagestyle{fancy}{
+    \fancyhf{}
+    \fancyhead[L]{\schoolHeader}
+    \fancyhead[R]{\small \slshape \leftmark}
+    \fancyfoot[L]{\small Bài tập lớn P4AI-DS}
+    \fancyfoot[R]{\small Trang \thepage/\pageref{LastPage}}
+    \renewcommand{\headrulewidth}{0.5pt}
+    \renewcommand{\footrulewidth}{0.5pt}
+}
+
+\fancypagestyle{plain}{
+    \fancyhf{}
+    \fancyhead[L]{\schoolHeader}
+    \fancyhead[R]{} 
+    \fancyfoot[L]{\small Bài tập lớn P4AI-DS}
+    \fancyfoot[R]{\small Trang \thepage/\pageref{LastPage}}
+    \renewcommand{\headrulewidth}{0.5pt}
+    \renewcommand{\footrulewidth}{0.5pt}
+}
+
+\pagestyle{fancy}
+\setlength{\headheight}{40pt}
+\addtolength{\topmargin}{-20pt}
+\renewcommand{\chaptermark}[1]{\markboth{\MakeUppercase{\chaptername\ \thechapter}}{}}
+
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\centering\fontsize{16}{19}\selectfont}
+  {\MakeUppercase{\chaptertitlename} \thechapter}
+  {0pt}
+  {\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{18pt}{20pt}
+
+\titleformat{\section}{\normalfont\bfseries\fontsize{14}{16}\selectfont}{\thesection}{1em}{}
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+
+\titleformat{\subsection}{\normalfont\bfseries\fontsize{13}{15}\selectfont}{\thesubsection}{1em}{}
+\titlespacing*{\subsection}{0pt}{6pt}{0pt}
+
+\usepackage[format=plain, font=normalsize, labelfont=bf,textfont=it, justification=centering]{caption}
+\DeclareCaptionLabelFormat{vi-figure}{Hình #2}
+\DeclareCaptionLabelFormat{vi-table}{Bảng #2}
+\captionsetup[figure]{labelformat=vi-figure, labelsep=colon}
+\captionsetup[table]{labelformat=vi-table, labelsep=colon}
+
+\begin{document}
+
+\begin{titlepage}
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[line width=3pt] 
+    ($(current page.north west) + (2.0cm,-2.0cm)$) 
+    rectangle 
+    ($(current page.south east) + (-1.5cm,2.0cm)$);
+  \draw[line width=1pt] 
+    ($(current page.north west) + (2.15cm,-2.15cm)$) 
+    rectangle 
+    ($(current page.south east) + (-1.65cm,2.15cm)$);
+\end{tikzpicture}
+
+\begin{center}
+  \singlespacing 
+  \vspace{-0.5cm}
+  \textbf{\fontsize{13pt}{15pt}\selectfont ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH}\\
+  \textbf{\fontsize{13pt}{15pt}\selectfont TRƯỜNG ĐẠI HỌC BÁCH KHOA}\\
+  \textbf{\fontsize{13pt}{15pt}\selectfont KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH}
+  
+  \vspace{0.5cm}
+  \includegraphics[width=3.5cm, keepaspectratio]{images/HCMUT_Logo.png}
+  
+  \vspace{0.5cm}
+  \textbf{\fontsize{16pt}{19pt}\selectfont BÀI TẬP LỚN} \\
+  \vspace{0.2cm}
+  \textbf{\fontsize{16pt}{19pt}\selectfont Lập trình cho Trí tuệ nhân tạo và Khoa học dữ liệu} \\
+  \vspace{0.2cm}
+  \fontsize{13pt}{15pt}\selectfont (Mã học phần: CO3135)
+  
+  \vspace{1cm}
+  \rule{\textwidth}{1pt} \\[0.3cm]
+  \textbf{\fontsize{18pt}{22pt}\selectfont XÂY DỰNG HỆ THỐNG DỰ ĐOÁN RỦI RO TÍN DỤNG \\ DỰA TRÊN DỮ LIỆU THẺ TÍN DỤNG} \\[0.3cm]
+  \rule{\textwidth}{1pt}
+
+  \vspace{1.5cm}
+  \begin{tabular}{r l l}
+    \textbf{GVHD:} & Thầy Huỳnh Văn Thống & \\
+    & & \\ 
+    \textbf{SVTH:} & Phạm Thanh Phong & \textbf{2212564} \\
+                   & Hoàng Phương Bình & \textbf{2210305} \\
+                   & Võ Lê Anh Nghĩa & \textbf{2252530} \\
+                   & Vũ Xuân Chính & \textbf{2210392} \\
+  \end{tabular}
+  
+  \vfill
+  \fontsize{11pt}{15pt}\selectfont Thành phố Hồ Chí Minh, tháng 04 năm 2026
+  \vspace{1.0cm}
+\end{center}
+\end{titlepage}
+\newpage
+\thispagestyle{plain}
+\begin{center}
+    \textbf{\Large BẢNG PHÂN CÔNG NHIỆM VỤ} \\
+    \vspace{1cm}
+
+    \begin{tblr}{
+        width = \textwidth,
+        colspec = {|c|c|l|X[l,m]|c|},
+        row{1} = {bg=Gray, font=\bfseries, c},
+        stretch = 1.5,
+        hlines, vlines
+    }
+        STT & MSSV & Họ và Tên & Nhiệm vụ phân công & Mức độ \\
+        
+        1 & 2212564 & Phạm Thanh Phong & 
+        {\textbf{Báo cáo:} Viết Báo Cáo LATEX \\ \textbf{Kỹ thuật:} Data Cleaning, Feature Engineering (chung), Evaluation (Đánh giá mô hình)} & 100\% \\
+        
+        2 & 2210305 & Hoàng Phương Bình & 
+        {\textbf{Báo cáo:} Viết Báo Cáo LATEX \\ \textbf{Kỹ thuật:} Khởi tạo \& Load Data, EDA (Khám phá dữ liệu), Explainability (SHAP)} & 100\% \\
+        
+        3 & 2252530 & Võ Lê Anh Nghĩa & 
+        {\textbf{Báo cáo:} Viết Báo Cáo LATEX \& 5 \\ \textbf{Kỹ thuật:} Khảo sát tài liệu, Data Split \& Encoding, Chạy Baseline Models} & 100\% \\
+        
+        4 & 2210392 & Vũ Xuân Chính & 
+        {\textbf{Báo cáo:} Viết Báo Cáo LATEX \\ \textbf{Kỹ thuật:} Feature Engineering (chung), Xử lý mất cân bằng (SMOTE), Advanced Models, Hyper-parameter Tuning (Optuna)} & 100\% \\
+    \end{tblr}
+\end{center}
+\vspace{1cm}
+
+\pagenumbering{roman}
+\tableofcontents
+
+\newpage
+\renewcommand{\listfigurename}{DANH SÁCH HÌNH VẼ}
+{
+  \let\oldnumberline\numberline
+  \renewcommand{\numberline}[1]{\figurename~#1~}
+  \listoffigures
+}
+
+\newpage
+\renewcommand{\listtablename}{DANH SÁCH BẢNG}
+{
+  \let\oldnumberline\numberline
+  \renewcommand{\numberline}[1]{\tablename~#1~}
+  \listoftables
+}
+
+\newpage
+\pagenumbering{arabic}
+
+\input{chapters/01_intro}
+\input{chapters/02_eda}
+\input{chapters/03_methodology}
+\input{chapters/04_results}
+\input{chapters/05_conclusion}
+
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{TÀI LIỆU THAM KHẢO}
+
+\bibitem{yeh2009} 
+Yeh, I. C., \& Lien, C. H. (2009). The comparisons of data mining techniques for the predictive accuracy of probability of default of credit card clients. \textit{Expert Systems with Applications}, 36(2), 2473-2480.
+
+\bibitem{smote2002} 
+Chawla, N. V., Bowyer, K. W., Hall, L. O., \& Kegelmeyer, W. P. (2002). SMOTE: synthetic minority over-sampling technique. \textit{Journal of artificial intelligence research}, 16, 321-357.
+
+\bibitem{lgb2017} 
+Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., ... \& Liu, T. Y. (2017). LightGBM: A highly efficient gradient boosting decision tree. \textit{Advances in neural information processing systems}, 30.
+
+\bibitem{xgb2016} 
+Chen, T., \& Guestrin, C. (2016). XGBoost: A scalable tree boosting system. \textit{Proceedings of the 22nd acm sigkdd international conference on knowledge discovery and data mining}, 785-794.
+
+\bibitem{optuna2019} 
+Akiba, T., Sano, S., Yanase, T., Ohta, T., \& Koyama, M. (2019). Optuna: A next-generation hyperparameter optimization framework. \textit{Proceedings of the 25th ACM SIGKDD international conference on knowledge discovery \& data mining}, 2623-2631.
+
+\bibitem{shap2017}
+Lundberg, S. M., \& Lee, S. I. (2017). A unified approach to interpreting model predictions. In \textit{Advances in neural information processing systems} (pp. 4765-4774).
+
+\end{thebibliography}
+
+\end{document}
