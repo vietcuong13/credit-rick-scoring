@@ -1,0 +1,16 @@
+pandas
+xlrd
+openpyxl
+matplotlib
+seaborn
+numpy
+scikit-learn
+jupyter
+xgboost
+lightgbm
+catboost
+optuna
+shap
+imblearn
+python-dotenv
+joblib
