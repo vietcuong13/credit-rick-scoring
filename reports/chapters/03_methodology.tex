@@ -1,106 +1,134 @@
 \chapter{PHƯƠNG PHÁP NGHIÊN CỨU}
 
-\section{Tiền Xử Lý Dữ Liệu và Làm Sạch}
+\section{Luồng xử lý dữ liệu}
 
-Dựa trên các kết quả phân tích khám phá (EDA) đã thực hiện ở Chương 2, đặc biệt là tình trạng mất cân bằng phân lớp (Class Imbalance) trầm trọng và hiện tượng đa cộng tuyến (Multicollinearity) mạnh giữa các biến dư nợ hóa đơn, quy trình tiền xử lý và làm sạch dữ liệu (Data Cleaning) được thiết kế và thực hiện nghiêm ngặt theo các bước sau:
+Nghiên cứu xây dựng một luồng xử lý từ dữ liệu thô đến mô hình dự báo, gồm năm bước chính: làm sạch dữ liệu, trích xuất đặc trưng, chia tập dữ liệu, cân bằng lớp thiểu số bằng SMOTE và huấn luyện mô hình. Dữ liệu đầu vào của hệ thống là 30.000 bản ghi trong tập \texttt{credit\_risk\_raw.csv}. Sau bước tiền xử lý, dữ liệu được lưu tại \texttt{credit\_risk\_cleaned.csv} và được sử dụng thống nhất cho toàn bộ các mô hình.
 
-\subsection{Xử lý các biến phân loại (Categorical Features)}
+Dữ liệu đầu ra vẫn giữ nhãn \texttt{default\_payment\_next\_month} là biến mục tiêu nhị phân: $y=1$ biểu thị khách hàng vỡ nợ trong kỳ tiếp theo và $y=0$ biểu thị khách hàng không vỡ nợ. Cột \texttt{ID} là mã định danh không mang ý nghĩa dự báo, do đó được loại bỏ trước khi huấn luyện.
+
+\section{Tiền xử lý và làm sạch dữ liệu}
+
+\subsection{Chuẩn hóa biến phân loại}
+
+Dữ liệu gốc có một số giá trị trong biến phân loại không được mô tả đầy đủ hoặc xuất hiện với tần suất rất nhỏ. Nhóm thực hiện gom các giá trị này về nhóm \textit{Other} nhằm hạn chế số danh mục rời rạc:
 \begin{itemize}
-    \item \textbf{Biến \texttt{EDUCATION} (Trình độ học vấn):} Khảo sát phân phối cho thấy các giá trị nằm ngoài từ điển dữ liệu (0, 4, 5, 6) chiếm tỷ lệ rất nhỏ ($< 1\%$). Nghiên cứu đã gộp toàn bộ các giá trị này vào nhóm \textit{Other} (mã 4) nhằm giảm nhiễu, giúp thuật toán tập trung phân vùng các nhóm học vấn cốt lõi (Graduate School, University, High School).
-    \item \textbf{Biến \texttt{MARRIAGE} (Tình trạng hôn nhân):} Tương tự, thuộc tính này chứa các giá trị 0 không được giải thích trong tài liệu gốc. Để đảm bảo tính nhất quán, các giá trị 0 được đồng bộ hóa vào nhóm \textit{Other} (mã 3), giữ nguyên tính toàn vẹn của hai nhóm khách hàng chính là Married và Single.
+    \item Biến \texttt{EDUCATION}: các giá trị $0$, $5$, $6$ được đổi thành mã $4$, tương ứng với nhóm \textit{Other}. Các giá trị còn lại gồm bằng tốt nghiệp sau đại học (mã 1), đại học (mã 2) và trung học (mã 3).
+    \item Biến \texttt{MARRIAGE}: giá trị $0$ được đổi thành mã $3$, tương ứng với nhóm \textit{Others}. Hai nhóm chính của biến này được giữ nguyên là đã kết hôn (mã 1) và chưa kết hôn (mã 2).
 \end{itemize}
 
-\subsection{Chuẩn hóa các biến trạng thái thanh toán (\texttt{PAY\_0} đến \texttt{PAY\_6})}
-Trong bộ dữ liệu gốc, các giá trị -2 và -1 biểu thị khách hàng thanh toán dư hoặc trả hoàn toàn trước hạn; giá trị 0 biểu thị trạng thái thanh toán đúng hạn số tiền tối thiểu; trong khi các giá trị $\ge 1$ phản ánh số tháng nợ quá hạn. Nhằm chuẩn hóa các hành vi này thành một thang đo trễ hạn duy nhất, nghiên cứu áp dụng phép biến đổi cắt ngắn (clipping) tại ngưỡng 0:
+\subsection{Chuẩn hóa trạng thái thanh toán}
+
+Các biến \texttt{PAY\_0}, \texttt{PAY\_2}, \ldots, \texttt{PAY\_6} mô tả tình trạng thanh toán trong các tháng liên tiếp. Trong dữ liệu gốc, giá trị $-2$ và $-1$ biểu thị các trạng thái thanh toán trước hạn hoặc không phát sinh dư nợ, còn giá trị $0$ là thanh toán đúng hạn và giá trị dương biểu thị số tháng trễ hạn. Để thống nhất các trạng thái không có nợ hoặc thanh toán an toàn thành cùng mức tham chiếu, hệ thống thay cả hai giá trị $-2$ và $-1$ bằng $0$:
 \begin{equation}
-    \text{PAY\_x\_clipped} = \max(0, \text{PAY\_x})
+    \texttt{PAY\_i} =
+    \begin{cases}
+        0, & \text{nếu } \texttt{PAY\_i}\in\{-2,-1\},\\
+        \texttt{PAY\_i}, & \text{trong các trường hợp còn lại}.
+    \end{cases}
 \end{equation}
-Cụ thể, tất cả các lần trả nợ sớm hoặc trả đúng hạn đều được chuẩn hóa về cùng giá trị 0. Cách làm này giúp lược bỏ các nhiễu dữ liệu từ nhóm hành vi tín dụng an toàn, ép mô hình phải hội tụ trọng số và tập trung hoàn toàn vào việc nhận diện các dấu hiệu trễ hạn (late payment attributes).
-\section{Kỹ Nghệ Đặc Trưng (Feature Engineering)}
+Sau phép biến đổi, giá trị dương vẫn duy trì ý nghĩa là số tháng trễ hạn, tạo cơ sở rõ ràng cho việc trích xuất đặc trưng hành vi thanh toán.
 
-Hiệu quả của các mô hình dự báo rủi ro tín dụng hiện đại phụ thuộc rất lớn vào khả năng định lượng các hành vi tín dụng cận biên của khách hàng. Dựa trên các trường dữ liệu gốc ($LIMIT\_BAL, BILL\_AMT, PAY\_AMT, PAY\_X$), nghiên cứu đã trích xuất ba nhóm đặc trưng phái sinh cốt lõi. Bước cải tiến này giúp chuyển đổi trọng tâm phân tích của mô hình từ việc chỉ sử dụng các giá trị tuyệt đối sang việc đánh giá dựa trên tần suất và xu hướng hành vi.
+\section{Kỹ nghệ đặc trưng}
 
-\subsection{Tỷ Lệ Sử Dụng Hạn Mức Tín Dụng (Credit Utilization Ratio)}
-Đặc trưng này đo lường mức độ sử dụng tín dụng thực tế so với tổng hạn mức được ngân hàng cấp cho mỗi cá nhân. Công thức được xác định như sau:
+Ba đặc trưng phái sinh được tạo từ các trường hạn mức, dư nợ, số tiền thanh toán và lịch sử thanh toán.
+
+\subsection{Tỷ lệ sử dụng hạn mức}
+
+Tỷ lệ sử dụng hạn mức cho biết phần hạn mức được phản ánh trong dư nợ hóa đơn gần nhất:
 \begin{equation}
-    \text{credit\_util\_ratio} = \max\left(0, \frac{\text{BILL\_AMT1}}{\text{LIMIT\_BAL}}\right)
+    \texttt{credit\_util\_ratio}
+    = \max\left(0,\frac{\texttt{BILL\_AMT1}}{\texttt{LIMIT\_BAL}}\right).
 \end{equation}
-Từ góc độ Quản trị rủi ro, khi tỷ lệ $\text{credit\_util\_ratio}$ tiến dần đến 1, nó phản ánh khách hàng đang cạn kiệt thanh khoản tiền mặt và phụ thuộc hoàn toàn vào thẻ tín dụng. Đây là một tín hiệu cảnh báo quan trọng và là biến dự báo có mức độ tương quan cao với xác suất vỡ nợ (Default) của khách hàng.
+Giá trị dương cao cho thấy khách hàng đang sử dụng phần lớn hạn mức, đồng thời có thể là dấu hiệu áp lực tài chính hoặc phụ thuộc nhiều vào tín dụng quay vòng.
 
-\subsection{Tỷ Lệ Thanh Toán (Payment Ratio)}
-Đặc trưng này đo lường tỷ lệ số tiền khách hàng đã thực trả so với dư nợ hóa đơn của kỳ trước đó:
+\subsection{Tỷ lệ thanh toán và cờ thanh toán đầy đủ}
+
+Tỷ lệ thanh toán được tính theo số tiền thanh toán gần nhất so với dư nợ hóa đơn kỳ liền trước:
 \begin{equation}
-    \text{payment\_ratio} = \max\left(0, \frac{\text{PAY\_AMT1}}{\text{BILL\_AMT2}}\right)
+    \texttt{payment\_ratio}
+    = \max\left(0,\frac{\texttt{PAY\_AMT1}}{\texttt{BILL\_AMT2}}\right).
 \end{equation}
-Về mặt lập trình, để xử lý các ngoại lệ toán học khi $\text{BILL\_AMT2} = 0$ (gây ra lỗi Division by Zero dẫn đến giá trị Infinity hoặc NaN), thuật toán được thiết lập để mặc định gán tỷ lệ này bằng 0. Bên cạnh đó, nghiên cứu trích xuất thêm biến cờ nhị phân (binary feature) \textit{paid\_full}. Biến này nhận giá trị $1$ khi $\text{PAY\_AMT1} \geq \text{BILL\_AMT2}$, đánh dấu việc khách hàng đã hoàn thành toàn bộ nghĩa vụ thanh toán cho dư nợ kỳ trước.
-
-\subsection{Tần Suất Chậm Thanh Toán (Late Payment Count)}
-Đặc trưng này tổng hợp số lần khách hàng bị ghi nhận trễ hạn trong suốt chu kỳ 6 tháng quan sát (dựa trên các trường trạng thái $\text{PAY\_0}$ và $\text{PAY\_2}$ đến $\text{PAY\_6}$):
+Hệ thống thay các giá trị vô hạn hoặc thiếu phát sinh trong phép chia bằng $0$. Ngoài ra, biến nhị phân \texttt{paid\_full} được tạo để ghi nhận trường hợp số tiền thanh toán trong tháng bằng hoặc lớn hơn dư nợ kỳ trước:
 \begin{equation}
-    \text{late\_payment\_count} = \sum_{i \in \{0, 2, 3, 4, 5, 6\}} \mathbb{I}(\text{PAY\_i} > 0)
+    \texttt{paid\_full}
+    =
+    \begin{cases}
+        1, & \text{nếu } \texttt{PAY\_AMT1}\geq\texttt{BILL\_AMT2},\\
+        0, & \text{trong trường hợp còn lại}.
+    \end{cases}
 \end{equation}
-Việc các trạng thái thanh toán mang giá trị $>0$ (tương ứng với chậm trả nợ từ 1 tháng trở lên) phản ánh sự bất ổn trong hành vi tài chính của khách hàng. Thực nghiệm cho thấy, tần suất vi phạm này là một chỉ báo rủi ro cực kỳ mạnh, liên tục giữ vị trí dẫn đầu về độ quan trọng trong các mô hình cây quyết định.
 
-\section{Xử lý Mất Cân Bằng Dữ Liệu - Kỹ Thuật SMOTE}
+\subsection{Số lần thanh toán trễ}
 
-Trong tập dữ liệu thực tế, nhóm khách hàng vỡ nợ (Default) chỉ chiếm tỷ lệ 22.12\%, tạo ra bài toán mất cân bằng dữ liệu. Việc đưa trực tiếp tập dữ liệu gốc vào huấn luyện sẽ khiến các thuật toán học máy gặp hiện tượng thiên kiến lớp đa số (Majority Class Bias), dẫn đến mô hình có xu hướng dự đoán toàn bộ khách hàng đều trả nợ tốt để tối ưu hóa độ chính xác tổng thể (Accuracy).
-Để khắc phục, nghiên cứu áp dụng kỹ thuật \textbf{SMOTE} (Synthetic Minority Over-sampling Technique). Thay vì nhân bản dữ liệu một cách đơn giản, SMOTE tạo ra các mẫu dữ liệu nhân tạo mới cho nhóm thiểu số dựa trên thuật toán k-láng giềng gần nhất (với $k=5$). Công thức nội suy sinh mẫu mới được thực hiện như sau:
+Đặc trưng \texttt{late\_payment\_count} tổng hợp số tháng trong chu kỳ quan sát có trạng thái trễ hạn:
 \begin{equation}
-    \mathbf{x}_{new} = \mathbf{x}_i + \lambda \times (\mathbf{x}_{neighbor} - \mathbf{x}_i)
+    \texttt{late\_payment\_count}
+    = \sum_{i\in\{0,2,3,4,5,6\}}
+    \mathbb{I}\left(\texttt{PAY\_i}>0\right).
 \end{equation}
-Trong đó, $\lambda$ là một số ngẫu nhiên trong khoảng $[0, 1]$ và $\mathbf{x}_{neighbor}$ là một trong 5 láng giềng gần nhất của mẫu $\mathbf{x}_i$.
+Biến này chuyển lịch sử thanh toán rời rạc thành thước đo mức độ lặp lại hành vi trễ hạn; giá trị càng lớn thường thể hiện rủi ro tài chính càng cao.
 
-\textbf{Phòng Ngừa Rò Rỉ Dữ Liệu (Data Leakage Prevention):} Để đảm bảo tính khách quan cho mô hình, bộ dữ liệu 30.000 mẫu ban đầu được chia thành hai tập: \textbf{Tập Huấn luyện} (Train Set - 80\%) và \textbf{Tập Kiểm thử} (Test Set - 20\%) có sử dụng tham số phân tầng ($\text{stratify} = \mathbf{y}$) để giữ nguyên tỷ lệ mất cân bằng ban đầu ở cả hai tập. Tập Huấn luyện chứa 24.000 mẫu, bao gồm 18.691 mẫu nhãn 0 và 5.309 mẫu nhãn 1.
+\section{Cân bằng dữ liệu bằng SMOTE}
 
-Một nguyên tắc cực kỳ nghiêm ngặt được áp dụng là: Kỹ thuật SMOTE \textbf{chỉ được thực hiện duy nhất trên Tập Huấn luyện}. Sau khi áp dụng, SMOTE đã sinh thêm 13.382 mẫu nhân tạo cho nhóm vỡ nợ, cân bằng tỷ lệ nhãn 0 và 1 đạt mức 50:50. Kích thước Tập Huấn luyện lúc này tăng lên 37.382 mẫu.
+Tỷ lệ khách hàng vỡ nợ chỉ chiếm 22,12\% toàn bộ dữ liệu, trong khi nhóm không vỡ nợ chiếm phần lớn. Nếu huấn luyện trực tiếp trên dữ liệu này, mô hình có thể thiên lệch về lớp đa số và kém hiệu quả trong việc phát hiện khách hàng rủi ro.
+
+Đầu tiên, dữ liệu được chia theo tỷ lệ 80\% cho tập huấn luyện và 20\% cho tập kiểm thử. Phép chia sử dụng tham số \texttt{stratify=y} và hạt giống ngẫu nhiên $42$, nhằm giữ phân phối nhãn tương đối ổn định ở hai tập. Tập huấn luyện chứa 24.000 mẫu, trong đó có 18.691 mẫu thuộc nhãn $0$ và 5.309 mẫu thuộc nhãn $1$.
+
+Kỹ thuật \textbf{SMOTE} (Synthetic Minority Over-sampling Technique) được dùng để tăng số mẫu của lớp thiểu số. Với mỗi mẫu thiểu số $\mathbf{x}_i$, thuật toán chọn ngẫu nhiên một trong năm láng giềng gần nhất và tạo mẫu nhân tạo:
+\begin{equation}
+    \mathbf{x}_{new}
+    = \mathbf{x}_i+\lambda(\mathbf{x}_{neighbor}-\mathbf{x}_i),
+    \qquad \lambda\sim U(0,1).
+\end{equation}
+Như vậy, thay vì nhân bản nguyên mẫu, SMOTE tạo các điểm nằm trong vùng lân cận của dữ liệu thiểu số.
+
+\textbf{Nguyên tắc phòng ngừa rò rỉ dữ liệu} được thực hiện nghiêm ngặt: SMOTE chỉ áp dụng trên dữ liệu huấn luyện sau khi đã chia tập kiểm thử. Tập kiểm thử 6.000 mẫu không tham gia quá trình sinh dữ liệu và được giữ nguyên phân phối thực tế để đánh giá khả năng tổng quát hóa. Sau khi cân bằng, tập huấn luyện tăng từ 24.000 lên 37.382 mẫu, trong đó hai lớp đạt số lượng bằng nhau là 18.691 mẫu.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.75\textwidth]{images/smote_distribution.png}
-    \caption{Phân phối nhãn dữ liệu trên Tập Huấn luyện trước và sau khi áp dụng SMOTE}
+    \caption{Phân phối nhãn trước và sau khi áp dụng SMOTE}
     \label{fig:smote_dist}
 \end{figure}
 
-Tập Kiểm thử (gồm 6.000 mẫu) hoàn toàn không chịu sự can thiệp của SMOTE. Việc giữ nguyên vẹn tập Kiểm thử giúp đánh giá chính xác khả năng tổng quát hóa của mô hình trên dữ liệu thực tế chưa từng thấy, ngăn chặn hoàn toàn rủi ro rò rỉ dữ liệu và đánh giá quá mức hiệu năng thực sự (Over-fitting).
+\section{Chiến lược huấn luyện mô hình}
 
-\section{Quy trình chuyển đổi dữ liệu và Chiến lược mô hình hóa (Modeling Strategy)}
+\subsection{Đường tiền xử lý cho mô hình Logistic Regression}
 
-\subsection{Đường ống chuyển đổi dữ liệu (Data Transformation Pipeline)}
-Để đảm bảo các thuật toán học máy hoạt động ổn định và hội tụ nhanh, toàn bộ quá trình tiền xử lý dữ liệu trên tập Huấn luyện được đóng gói thông qua công cụ \textit{ColumnTransformer}. Dữ liệu được áp dụng các phương pháp chuyển đổi chuyên biệt tùy thuộc vào đặc tính của từng biến:
+Mô hình hồi quy Logistic được huấn luyện làm mô hình cơ sở trên tập huấn luyện chưa cân bằng. Dữ liệu được xử lý thông qua \texttt{ColumnTransformer} gồm hai bước:
 \begin{itemize}
-    \item \textbf{Chuẩn hóa biến số thực (Numerical Scaling):} Các biến tài chính (\textit{LIMIT\_BAL, BILL\_AMT, PAY\_AMT}) thường có biên độ dao động giá trị rất lớn. Chúng tôi sử dụng \textit{StandardScaler} để chuẩn hóa các biến này theo phân phối chuẩn (Z-score normalization), đưa giá trị trung bình ($\mu$) về 0 và độ lệch chuẩn ($\sigma$) về 1:
+    \item Các biến \texttt{SEX}, \texttt{EDUCATION}, \texttt{MARRIAGE} và sáu biến trạng thái thanh toán được mã hóa bằng \texttt{OneHotEncoder(drop='first')}, loại bỏ một danh mục làm cột tham chiếu.
+    \item Các biến tài chính gồm hạn mức, sáu cột dư nợ và sáu cột thanh toán được chuẩn hóa bằng \texttt{StandardScaler}:
     \begin{equation}
-        z = \frac{x - \mu}{\sigma}
+        z=\frac{x-\mu}{\sigma}.
     \end{equation}
-    Việc đưa dữ liệu về cùng một thang đo giúp các thuật toán dựa trên nền tảng hạ gradient (Gradient Descent) tối ưu hóa hàm mất mát trơn tru hơn, tránh tình trạng trọng số bị cập nhật lệch hướng do chênh lệch tỷ lệ (scale).
-    
-    \item \textbf{Mã hóa biến phân loại (One-Hot Encoding):} Các biến định danh (\textit{SEX, EDUCATION, MARRIAGE}) được chuyển đổi sang dạng vector nhị phân thông qua \textit{OneHotEncoder}. Phương pháp này triệt tiêu hoàn toàn rủi ro mô hình hiểu nhầm các con số định danh thành các giá trị có tính thứ bậc (ordinal relationship). Ví dụ, việc mã hóa giúp thuật toán không đánh giá tình trạng hôn nhân loại "2" có trọng số hoặc ý nghĩa gấp đôi loại "1".
+    Các biến \texttt{AGE}, \texttt{credit\_util\_ratio}, \texttt{payment\_ratio} và \texttt{late\_payment\_count} được giữ nguyên thang đo.
 \end{itemize}
-
-\subsection{Mô hình cơ sở (Baseline Model)}
-Nghiên cứu lựa chọn mô hình \textbf{Hồi quy Logistic} (Logistic Regression) làm mô hình cơ sở (Baseline Model). Dựa trên hàm Sigmoid, mô hình tính toán xác suất vỡ nợ của khách hàng thông qua phương trình:
+Mô hình Logistic hồi quy sử dụng hàm sigmoid để ước lượng xác suất vỡ nợ:
 \begin{equation}
-    P(Y=1|X) = \frac{1}{1 + e^{-(\beta_0 + \beta_1 X_1 + \cdots + \beta_n X_n)}}
+    P(Y=1\mid X)
+    =\frac{1}{1+\exp\left[-(\beta_0+\beta_1X_1+\cdots+\beta_nX_n)\right]}.
 \end{equation}
-Điểm ROC-AUC sinh ra từ mô hình phân loại tuyến tính này đóng vai trò là ngưỡng hiệu năng chuẩn (benchmark). Các mô hình học tập tổng hợp (Ensemble Learning) phức tạp được áp dụng sau đó bắt buộc phải chứng minh được sự vượt trội rõ rệt so với ngưỡng điểm này để bù đắp cho chi phí tài nguyên tính toán gia tăng.
+Kết quả ROC-AUC của mô hình cơ sở là thước đo chuẩn để đánh giá mức cải thiện của các mô hình phức tạp hơn.
 
-\subsection{Nhóm mô hình học dựa trên cây (Tree-Based Models)}
-Để xử lý hiệu quả các mối quan hệ phi tuyến tính phức tạp và tận dụng tối đa sức mạnh của các đặc trưng do nhóm tạo ra (như $late\_payment\_count$), nghiên cứu triển khai hai thuật toán Gradient Boosting tiên tiến nhất hiện nay:
+\subsection{Các mô hình Gradient Boosting}
+
+Hệ thống huấn luyện hai mô hình Gradient Boosting, XGBoost và LightGBM, trên dữ liệu đã cân bằng bằng SMOTE:
 \begin{itemize}
-    \item \textbf{XGBoost (Extreme Gradient Boosting):} Thuật toán này tích hợp sẵn cơ chế điều chuẩn (L1/L2 Regularization) giúp kiểm soát chặt chẽ hiện tượng quá khớp (Overfitting). XGBoost phát triển các nhánh cây theo từng mức (Level-wise Growth), ưu tiên tính ổn định cao trong quá trình phân tách các nút quyết định.
-    \item \textbf{LightGBM:} Vượt trội về tốc độ xử lý trên tập dữ liệu lớn nhờ cơ chế phát triển cây theo lá (Leaf-wise Growth). Thuật toán này ưu tiên mở rộng các lá có độ giảm suy hao lớn nhất thay vì mở rộng đồng đều. Dù mang lại độ chính xác cao hơn, cơ chế này nhạy cảm hơn với hiện tượng quá khớp, do đó yêu cầu sự kiểm soát nghiêm ngặt đối với siêu tham số độ sâu tối đa (\text{max\_depth}).
+    \item \textbf{XGBoost}: sử dụng cơ chế boosting theo từng cây và hỗ trợ điều chuẩn, lấy mẫu dòng và lấy mẫu đặc trưng nhằm giảm phương sai.
+    \item \textbf{LightGBM}: xây dựng cây theo hướng phát triển lá có lợi ích lớn nhất, giúp tăng tốc huấn luyện trên dữ liệu dạng bảng.
 \end{itemize}
+Hai mô hình được chạy ở cấu hình mặc định và cấu hình đã tinh chỉnh. Các thiết lập mặc định dùng \texttt{n\_estimators}=200, \texttt{learning\_rate}=0.05 và \texttt{max\_depth}=6.
 
-\subsection{Tối ưu hóa siêu tham số với Optuna (Hyperparameter Tuning)}
-Các thuật toán như XGBoost và LightGBM chỉ phát huy tối đa sức mạnh khi bộ siêu tham số (Hyperparameters) được tinh chỉnh hợp lý. Thay vì sử dụng phương pháp tìm kiếm theo lưới (Grid Search) truyền thống vốn cạn kiệt tài nguyên tính toán, nghiên cứu ứng dụng thư viện \textbf{Optuna}.
+\subsection{Tối ưu siêu tham số bằng Optuna}
 
-Trước khi tiến hành tuning với Optuna, dữ liệu huấn luyện tiếp tục được phân tách (hold-out) theo tỷ lệ Huấn luyện/Validation (80/20 của tập Huấn luyện gốc, thành 64\% Train và 16\% Validation tổng thể) nhằm mục đích kiểm định. Tập Validation 16\% này đóng vai trò giám khảo trong suốt quá trình Optuna thử nghiệm (với số vòng lặp \texttt{n\_trials=30}). Sau khi tìm được bộ tham số tối ưu, mô hình mới được huấn luyện lại lần cuối trên toàn bộ 80\% dữ liệu đại diện.
+Các mô hình boost được tinh chỉnh bằng \textbf{Optuna} với 30 vòng thử cho mỗi thuật toán. Trong giai đoạn tuning, dữ liệu huấn luyện ban đầu 24.000 mẫu được chia tiếp thành 80\% tập huấn luyện nội bộ (19.200 mẫu) và 20\% tập validation (4.800 mẫu). SMOTE chỉ được áp dụng trên 19.200 mẫu nội bộ; tập validation không tham gia cân bằng. Với mỗi trial, mô hình được đánh giá bằng ROC-AUC trên tập validation.
 
-Optuna sử dụng thuật toán Tối ưu hóa Bayes, cụ thể là mô hình TPE (Tree-structured Parzen Estimator). Thuật toán này phân tích các vòng chạy (trials) trong quá khứ để xác định vùng không gian tham số tiềm năng nhất, từ đó hướng tới việc cực đại hóa điểm số $ROC\_AUC$. Các tham số cốt lõi và không gian tìm kiếm thiết lập cho mô hình bao gồm:
+Sau khi chọn bộ tham số tốt nhất, mô hình được huấn luyện lại trên toàn bộ 24.000 mẫu huấn luyện gốc sau khi đã cân bằng bằng SMOTE, rồi mới được đánh giá trên tập kiểm thử 6.000 mẫu.
 
 \begin{table}[H]
 \centering
-\caption{Không gian tìm kiếm Siêu tham số (Optuna Search Space)}
+\caption{Không gian tìm kiếm siêu tham số trong Optuna}
 \label{tab:optuna_search_space}
 \begin{tblr}{
     width = \textwidth,
@@ -109,38 +137,44 @@ Optuna sử dụng thuật toán Tối ưu hóa Bayes, cụ thể là mô hình 
     stretch = 1.3,
     hlines, vlines
 }
-Siêu tham số & Biên độ tìm kiếm (Khoảng) & Ý nghĩa điều chỉnh \\
-\texttt{max\_depth} & $[3, 8]$ & Độ sâu tối đa của cây, chống học vẹt (overfitting) \\
-\texttt{learning\_rate} ($\eta$) & $[0.01, 0.3]$ & Tốc độ học mô hình (kích thước bước cập nhật) \\
-\texttt{n\_estimators} & $[100, 400]$ & Số lượng cây quyết định tối đa được tạo ra \\
-\texttt{subsample} & $[0.6, 1.0]$ & Tỷ lệ lấy mẫu ngẫu nhiên cho số hàng (dữ liệu dòng) \\
-\texttt{colsample\_bytree} / \newline \texttt{feature\_fraction} & $[0.6, 1.0]$ & Tỷ lệ lấy mẫu đặc trưng cho từng cây \\
+Siêu tham số & Miền tìm kiếm & Vai trò \\
+\texttt{max\_depth} & $[3,8]$ & Kiểm soát độ phức tạp của mỗi cây \\
+\texttt{learning\_rate} & $[0.01,0.3]$ & Điều chỉnh mức đóng góp của từng cây \\
+\texttt{n\_estimators} & $[100,400]$ & Xác định số lượng cây trong mô hình \\
+\texttt{subsample} & $[0.6,1.0]$ & Tỷ lệ mẫu huấn luyện được lấy cho mỗi cây \\
+\texttt{colsample\_bytree} / \newline \texttt{feature\_fraction} & $[0.6,1.0]$ & Tỷ lệ đặc trưng được lấy cho mỗi cây \\
 \end{tblr}
 \end{table}
 
-Chi tiết các tham số được đưa vào không gian tìm kiếm bao gồm:
+Trong hai thuật toán, \texttt{colsample\_bytree} được dùng cho XGBoost và \texttt{feature\_fraction} được dùng cho LightGBM. Optuna sử dụng TPE (Tree-structured Parzen Estimator) để tận dụng kết quả các trial trước và tập trung thăm dò các vùng tham số có khả năng tối đa hóa ROC-AUC.
+
+\section{Đánh giá và giải thích mô hình}
+
+\subsection{Các độ đo đánh giá}
+
+Hệ thống sử dụng tập kiểm thử không cân bằng để đánh giá các mô hình bằng các độ đo sau:
 \begin{itemize}
-    \item \textbf{learning\_rate ($\eta$):} Điều chỉnh tốc độ học (bước nhảy) của mô hình, giúp tìm điểm cân bằng giữa tốc độ hội tụ và độ chính xác.
-    \item \textbf{max\_depth \& n\_estimators:} Quản lý độ phức tạp cấu trúc cây, đóng vai trò là rào chắn quan trọng nhất để ngăn chặn tình trạng mô hình học vẹt (Overfitting) từ dữ liệu gốc.
-    \item \textbf{subsample \& colsample\_bytree / feature\_fraction:} Tỷ lệ lấy mẫu con ngẫu nhiên đối với các hàng (data points) và cột (features). Cơ chế ngẫu nhiên hóa này giúp giảm phương sai (variance) của mô hình. Trong đó XGBoost sử dụng \texttt{colsample\_bytree}, LightGBM tối ưu bằng tính năng tương đương là \texttt{feature\_fraction}.
+    \item \textbf{ROC-AUC}: đo khả năng phân biệt hai lớp trên toàn bộ ngưỡng xác suất.
+    \item \textbf{Recall}: tỷ lệ khách hàng thực sự vỡ nợ được mô hình phát hiện:
+    \begin{equation}
+        Recall=\frac{TP}{TP+FN}.
+    \end{equation}
+    Chỉ số này đặc biệt quan trọng vì bỏ sót khách hàng nợ xấu (\textit{False Negative}) có thể tạo thiệt hại trực tiếp cho danh mục cho vay.
+    \item \textbf{Precision}: tỷ lệ cảnh báo nợ xấu đúng trong tổng số cảnh báo:
+    \begin{equation}
+        Precision=\frac{TP}{TP+FP}.
+    \end{equation}
+    \item \textbf{F1-Score}: trung bình điều hòa của Precision và Recall, hỗ trợ đánh giá sự cân bằng giữa hai loại sai lầm:
+    \begin{equation}
+        F1=2\frac{Precision\times Recall}{Precision+Recall}.
+    \end{equation}
 \end{itemize}
+Ngoài các độ đo trên, hệ thống còn trực quan hóa đường cong ROC và ma trận nhầm lẫn để phân tích hiệu năng theo từng loại dự đoán.
 
-\section{Đánh giá Hiệu năng và Khả năng Giải thích của Mô hình (Metrics \& Explainable AI)}
+\subsection{Giải thích mô hình bằng SHAP}
 
-\subsection{Các độ đo đánh giá hiệu năng (Performance Metrics)}
-Hệ thống đánh giá rủi ro tín dụng được đo lường thông qua các chỉ số chuyên dụng, phù hợp với đặc thù của dữ liệu tài chính:
-\begin{itemize}
-    \item \textbf{ROC-AUC:} Đánh giá khả năng phân tách giữa hai lớp (Vỡ nợ và Không vỡ nợ) của mô hình. Đây là thước đo đáng tin cậy và không bị phụ thuộc vào tỷ lệ phân bố của dữ liệu, đặc biệt phù hợp cho bài toán mất cân bằng lớp (Imbalanced Data).
-    \item \textbf{Recall (Độ nhạy - Sensitivity):} Tỷ lệ khách hàng thực sự vỡ nợ được mô hình nhận diện đúng ($\frac{TP}{TP + FN}$). Trong lĩnh vực tín dụng, việc dự báo sót một khách hàng có rủi ro vỡ nợ (False Negative) sẽ gây ra thiệt hại tài chính nặng nề. Do đó, Recall là chỉ số được ưu tiên hàng đầu khi tinh chỉnh và lựa chọn mô hình.
-    \item \textbf{Precision \& F1-Score:} Precision giúp đo lường tỷ lệ dự báo chính xác trên tổng số cảnh báo vỡ nợ, từ đó kiểm soát số lượng cảnh báo giả (False Positive). F1-Score là trung bình điều hòa giữa Recall và Precision, giúp đánh giá sự cân bằng tổng thể của mô hình khi có sự đánh đổi (trade-off) giữa hai chỉ số này.
-\end{itemize}
-
-\subsection{Khả năng giải thích mô hình với SHAP (Explainable AI - XAI)}
-Các thuật toán học máy mạnh mẽ (như Gradient Boosting) thường bị xem là các "Hộp đen" (Black Box) do cấu trúc cây quyết định phi tuyến tính phức tạp, gây khó khăn cho việc giải thích lý do đằng sau mỗi quyết định cấp tín dụng. Để giải quyết rào cản này, nghiên cứu áp dụng kỹ thuật \textbf{Explainable AI (XAI)} thông qua thư viện \textit{SHAP (SHapley Additive exPlanations)}. 
-
-Cụ thể, thuật toán \texttt{TreeExplainer} được sử dụng để tính toán giá trị Shapley ($\phi_i$), nhằm định lượng mức độ đóng góp của từng đặc trưng vào kết quả dự đoán xác suất vỡ nợ cuối cùng:
+Mô hình Gradient Boosting được giải thích bằng SHAP (SHapley Additive exPlanations). Với \texttt{TreeExplainer}, SHAP phân bổ mức đóng góp của từng đặc trưng cho xác suất đầu ra của mỗi bản ghi:
 \begin{equation}
-    f(x) = g_0 + \sum_{i=1}^{M} \phi_i
+    f(x)=g_0+\sum_{i=1}^{M}\phi_i,
 \end{equation}
-
-Công cụ SHAP cung cấp góc nhìn minh bạch và sâu sắc cho việc đánh giá mô hình bằng cách biểu diễn mức độ quan trọng bằng lượng (Feature Importance) và vạch rõ chiều tác động (Directional Impact) của mỗi biến lên xác suất vỡ nợ. Sự giải thích chuẩn xác này không chỉ giúp kiểm chứng logic toán học bên trong hệ thống mà còn đáp ứng trọn vẹn các tiêu chuẩn khắt khe về kiểm toán mô hình (Model Auditability), mang lại độ tin cậy để các chuyên gia tài chính có thể triển khai công nghệ vào ứng dụng xử lý tín dụng thực tế (các kết quả phân tích nội hàm chi tiết sử dụng kỹ thuật SHAP sẽ được minh họa cụ thể thông qua biểu đồ đánh giá trong Chương 4).
+trong đó $g_0$ là giá trị nền của mô hình và $\phi_i$ là đóng góp của đặc trưng thứ $i$. SHAP summary plot biểu diễn đồng thời mức độ quan trọng và chiều tác động của đặc trưng đối với dự đoán rủi ro, từ đó hỗ trợ kiểm tra tính hợp lý của mô hình trước khi ứng dụng vào hệ thống chấm điểm tín dụng.
