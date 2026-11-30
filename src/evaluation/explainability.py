@@ -21,6 +21,7 @@ def generate_shap_summary(
     X_train: DataFrame,
     max_display: int = 15,
     filename: str = "shap_summary",
+    random_state: int = 42,
 ) -> Path:
     """Generate SHAP summary plot for tree-based models (XGBoost/LightGBM).
 
@@ -29,6 +30,8 @@ def generate_shap_summary(
         X_train: Feature matrix used to explain model behavior.
         max_display: Number of top features shown in plot.
         filename: Output image name (without extension).
+        random_state: Seed for the random drawing order and jitter of the
+            dots, so the saved image is identical on every run.
 
     Returns:
         Path to saved SHAP summary image.
@@ -42,6 +45,7 @@ def generate_shap_summary(
         X_train,
         max_display=max_display,
         show=False,
+        rng=random_state,
     )
     plt.tight_layout()
 

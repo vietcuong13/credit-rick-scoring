@@ -138,7 +138,7 @@ def main():
     plot_confusion(y_test, y_pred_xgb_best, "confusion_xgb_tuned.png", "XGBoost (Tuned)")
     plot_confusion(y_test, y_pred_lgb_best, "confusion_lgb_tuned.png", "LightGBM (Tuned)")
     
-    # Generate feature importance plot from best model (LightGBM Tuned)
+    # Generate feature importance plot from best model (XGBoost Tuned)
     plot_feature_importance(xgb_best_model, X_train, "feature_importance_best.png")
 
     # Save run summary (best params, data sizes, confusion matrices) for reporting
