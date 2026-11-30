@@ -2,23 +2,23 @@
 
 \section{Luồng xử lý dữ liệu}
 
-Nghiên cứu xây dựng một luồng xử lý từ dữ liệu thô đến mô hình dự báo, gồm năm bước chính: làm sạch dữ liệu, trích xuất đặc trưng, chia tập dữ liệu, cân bằng lớp thiểu số bằng SMOTE và huấn luyện mô hình. Dữ liệu đầu vào của hệ thống là 30.000 bản ghi trong tập \texttt{credit\_risk\_raw.csv}. Sau bước tiền xử lý, dữ liệu được lưu tại \texttt{credit\_risk\_cleaned.csv} và được sử dụng thống nhất cho toàn bộ các mô hình.
+Nghiên cứu xây dựng một luồng xử lý từ dữ liệu thô đến mô hình dự báo, gồm năm bước chính: làm sạch dữ liệu, trích xuất đặc trưng, chia tập dữ liệu, cân bằng lớp thiểu số bằng SMOTE và huấn luyện -- đánh giá mô hình. Dữ liệu đầu vào là 30.000 bản ghi trong tệp \texttt{credit\_risk\_raw.csv}; sau tiền xử lý, dữ liệu được lưu tại \texttt{credit\_risk\_cleaned.csv} và được dùng thống nhất cho toàn bộ các mô hình.
 
-Dữ liệu đầu ra vẫn giữ nhãn \texttt{default\_payment\_next\_month} là biến mục tiêu nhị phân: $y=1$ biểu thị khách hàng vỡ nợ trong kỳ tiếp theo và $y=0$ biểu thị khách hàng không vỡ nợ. Cột \texttt{ID} là mã định danh không mang ý nghĩa dự báo, do đó được loại bỏ trước khi huấn luyện.
+Biến mục tiêu \texttt{default\_payment\_next\_month} là biến nhị phân: $y=1$ biểu thị khách hàng vỡ nợ trong kỳ tiếp theo và $y=0$ biểu thị khách hàng không vỡ nợ. Cột \texttt{ID} là mã định danh không mang ý nghĩa dự báo nên được loại bỏ trước khi huấn luyện. Sau cùng, mỗi mẫu có 27 đặc trưng đầu vào (23 biến gốc và 4 đặc trưng phái sinh).
 
 \section{Tiền xử lý và làm sạch dữ liệu}
 
 \subsection{Chuẩn hóa biến phân loại}
 
-Dữ liệu gốc có một số giá trị trong biến phân loại không được mô tả đầy đủ hoặc xuất hiện với tần suất rất nhỏ. Nhóm thực hiện gom các giá trị này về nhóm \textit{Other} nhằm hạn chế số danh mục rời rạc:
+Dữ liệu gốc có một số giá trị trong biến phân loại không được mô tả trong tài liệu dữ liệu hoặc xuất hiện với tần suất rất nhỏ. Nhóm gom các giá trị này về nhóm \textit{Other} nhằm hạn chế số danh mục rời rạc:
 \begin{itemize}
-    \item Biến \texttt{EDUCATION}: các giá trị $0$, $5$, $6$ được đổi thành mã $4$, tương ứng với nhóm \textit{Other}. Các giá trị còn lại gồm bằng tốt nghiệp sau đại học (mã 1), đại học (mã 2) và trung học (mã 3).
-    \item Biến \texttt{MARRIAGE}: giá trị $0$ được đổi thành mã $3$, tương ứng với nhóm \textit{Others}. Hai nhóm chính của biến này được giữ nguyên là đã kết hôn (mã 1) và chưa kết hôn (mã 2).
+    \item Biến \texttt{EDUCATION}: các giá trị $0$, $5$, $6$ được đổi thành mã $4$ (\textit{Other}). Các giá trị còn lại gồm sau đại học (mã 1), đại học (mã 2) và trung học (mã 3).
+    \item Biến \texttt{MARRIAGE}: giá trị $0$ được đổi thành mã $3$ (\textit{Others}). Hai nhóm chính được giữ nguyên là đã kết hôn (mã 1) và độc thân (mã 2).
 \end{itemize}
 
 \subsection{Chuẩn hóa trạng thái thanh toán}
 
-Các biến \texttt{PAY\_0}, \texttt{PAY\_2}, \ldots, \texttt{PAY\_6} mô tả tình trạng thanh toán trong các tháng liên tiếp. Trong dữ liệu gốc, giá trị $-2$ và $-1$ biểu thị các trạng thái thanh toán trước hạn hoặc không phát sinh dư nợ, còn giá trị $0$ là thanh toán đúng hạn và giá trị dương biểu thị số tháng trễ hạn. Để thống nhất các trạng thái không có nợ hoặc thanh toán an toàn thành cùng mức tham chiếu, hệ thống thay cả hai giá trị $-2$ và $-1$ bằng $0$:
+Các biến \texttt{PAY\_0}, \texttt{PAY\_2}, \ldots, \texttt{PAY\_6} mô tả tình trạng thanh toán trong các tháng liên tiếp. Trong dữ liệu gốc, giá trị $-2$ và $-1$ biểu thị trạng thái không phát sinh dư nợ hoặc đã thanh toán đầy đủ, giá trị $0$ là thanh toán tối thiểu đúng hạn và giá trị dương biểu thị số tháng trễ hạn. Để thống nhất các trạng thái ``không trễ hạn'' về cùng một mức tham chiếu, hệ thống thay cả hai giá trị $-2$ và $-1$ bằng $0$:
 \begin{equation}
     \texttt{PAY\_i} =
     \begin{cases}
@@ -26,20 +26,21 @@ Các biến \texttt{PAY\_0}, \texttt{PAY\_2}, \ldots, \texttt{PAY\_6} mô tả t
         \texttt{PAY\_i}, & \text{trong các trường hợp còn lại}.
     \end{cases}
 \end{equation}
-Sau phép biến đổi, giá trị dương vẫn duy trì ý nghĩa là số tháng trễ hạn, tạo cơ sở rõ ràng cho việc trích xuất đặc trưng hành vi thanh toán.
+Sau phép biến đổi, giá trị dương vẫn giữ ý nghĩa là số tháng trễ hạn. Phép biến đổi này làm tăng tương quan giữa \texttt{PAY\_0} và biến mục tiêu từ 0,325 (dữ liệu gốc) lên 0,396.
 
 \section{Kỹ nghệ đặc trưng}
+\label{sec:feature_eng}
 
-Ba đặc trưng phái sinh được tạo từ các trường hạn mức, dư nợ, số tiền thanh toán và lịch sử thanh toán.
+Bốn đặc trưng phái sinh được tạo từ các trường hạn mức, dư nợ, số tiền thanh toán và lịch sử thanh toán.
 
 \subsection{Tỷ lệ sử dụng hạn mức}
 
-Tỷ lệ sử dụng hạn mức cho biết phần hạn mức được phản ánh trong dư nợ hóa đơn gần nhất:
+Tỷ lệ sử dụng hạn mức cho biết dư nợ hóa đơn gần nhất chiếm bao nhiêu phần hạn mức tín dụng:
 \begin{equation}
     \texttt{credit\_util\_ratio}
     = \max\left(0,\frac{\texttt{BILL\_AMT1}}{\texttt{LIMIT\_BAL}}\right).
 \end{equation}
-Giá trị dương cao cho thấy khách hàng đang sử dụng phần lớn hạn mức, đồng thời có thể là dấu hiệu áp lực tài chính hoặc phụ thuộc nhiều vào tín dụng quay vòng.
+Giá trị cao (có thể vượt 1 khi khách hàng chi tiêu vượt hạn mức) cho thấy khách hàng đang sử dụng phần lớn hạn mức, là dấu hiệu áp lực tài chính hoặc phụ thuộc nhiều vào tín dụng quay vòng.
 
 \subsection{Tỷ lệ thanh toán và cờ thanh toán đầy đủ}
 
@@ -48,7 +49,7 @@ Tỷ lệ thanh toán được tính theo số tiền thanh toán gần nhất s
     \texttt{payment\_ratio}
     = \max\left(0,\frac{\texttt{PAY\_AMT1}}{\texttt{BILL\_AMT2}}\right).
 \end{equation}
-Hệ thống thay các giá trị vô hạn hoặc thiếu phát sinh trong phép chia bằng $0$. Ngoài ra, biến nhị phân \texttt{paid\_full} được tạo để ghi nhận trường hợp số tiền thanh toán trong tháng bằng hoặc lớn hơn dư nợ kỳ trước:
+Các giá trị vô hạn hoặc thiếu phát sinh khi \texttt{BILL\_AMT2} $=0$ được thay bằng $0$. Ngoài ra, biến nhị phân \texttt{paid\_full} ghi nhận trường hợp số tiền thanh toán bằng hoặc lớn hơn dư nợ kỳ trước:
 \begin{equation}
     \texttt{paid\_full}
     =
@@ -57,124 +58,162 @@ Hệ thống thay các giá trị vô hạn hoặc thiếu phát sinh trong phé
         0, & \text{trong trường hợp còn lại}.
     \end{cases}
 \end{equation}
+Do đó, khách hàng có dư nợ kỳ trước bằng 0 hoặc âm luôn có \texttt{paid\_full}~$=1$.
 
 \subsection{Số lần thanh toán trễ}
 
-Đặc trưng \texttt{late\_payment\_count} tổng hợp số tháng trong chu kỳ quan sát có trạng thái trễ hạn:
+Đặc trưng \texttt{late\_payment\_count} đếm số tháng trong chu kỳ quan sát có trạng thái trễ hạn:
 \begin{equation}
     \texttt{late\_payment\_count}
     = \sum_{i\in\{0,2,3,4,5,6\}}
     \mathbb{I}\left(\texttt{PAY\_i}>0\right).
 \end{equation}
-Biến này chuyển lịch sử thanh toán rời rạc thành thước đo mức độ lặp lại hành vi trễ hạn; giá trị càng lớn thường thể hiện rủi ro tài chính càng cao.
+Biến này chuyển lịch sử thanh toán rời rạc thành thước đo mức độ lặp lại hành vi trễ hạn, nhận giá trị từ 0 đến 6. Như đã thấy ở Bảng~\ref{tab:top_corr}, đây là biến có tương quan mạnh nhất với biến mục tiêu.
 
-\section{Cân bằng dữ liệu bằng SMOTE}
+\section{Chia dữ liệu và Cân bằng bằng SMOTE}
+\label{sec:smote}
 
-Tỷ lệ khách hàng vỡ nợ chỉ chiếm 22,12\% toàn bộ dữ liệu, trong khi nhóm không vỡ nợ chiếm phần lớn. Nếu huấn luyện trực tiếp trên dữ liệu này, mô hình có thể thiên lệch về lớp đa số và kém hiệu quả trong việc phát hiện khách hàng rủi ro.
+\subsection{Chia tập dữ liệu}
 
-Đầu tiên, dữ liệu được chia theo tỷ lệ 80\% cho tập huấn luyện và 20\% cho tập kiểm thử. Phép chia sử dụng tham số \texttt{stratify=y} và hạt giống ngẫu nhiên $42$, nhằm giữ phân phối nhãn tương đối ổn định ở hai tập. Tập huấn luyện chứa 24.000 mẫu, trong đó có 18.691 mẫu thuộc nhãn $0$ và 5.309 mẫu thuộc nhãn $1$.
+Dữ liệu được chia theo tỷ lệ 80\% huấn luyện -- 20\% kiểm thử, có phân tầng theo nhãn (\texttt{stratify=y}) và hạt giống ngẫu nhiên $42$:
+\begin{itemize}
+    \item \textbf{Tập huấn luyện đầy đủ:} 24.000 mẫu (18.691 nhãn 0 và 5.309 nhãn 1).
+    \item \textbf{Tập kiểm thử:} 6.000 mẫu (4.673 nhãn 0 và 1.327 nhãn 1), giữ nguyên phân phối thực tế và chỉ dùng cho đánh giá cuối cùng.
+\end{itemize}
 
-Kỹ thuật \textbf{SMOTE} (Synthetic Minority Over-sampling Technique) được dùng để tăng số mẫu của lớp thiểu số. Với mỗi mẫu thiểu số $\mathbf{x}_i$, thuật toán chọn ngẫu nhiên một trong năm láng giềng gần nhất và tạo mẫu nhân tạo:
+Tập huấn luyện đầy đủ tiếp tục được chia phân tầng 80/20 thành \textbf{tập huấn luyện nội bộ} (19.200 mẫu) và \textbf{tập validation} (4.800 mẫu) phục vụ huấn luyện các mô hình mặc định và tinh chỉnh siêu tham số.
+
+\subsection{Kỹ thuật SMOTE}
+
+Tỷ lệ khách hàng vỡ nợ chỉ chiếm 22,12\%. Nếu huấn luyện trực tiếp, mô hình có xu hướng thiên lệch về lớp đa số và bỏ sót nhiều khách hàng rủi ro. Kỹ thuật \textbf{SMOTE} (Synthetic Minority Over-sampling Technique) \cite{smote2002} được dùng để tăng số mẫu lớp thiểu số. Với mỗi mẫu thiểu số $\mathbf{x}_i$, thuật toán chọn ngẫu nhiên một trong $k=5$ láng giềng gần nhất cùng lớp và tạo mẫu nhân tạo:
 \begin{equation}
     \mathbf{x}_{new}
     = \mathbf{x}_i+\lambda(\mathbf{x}_{neighbor}-\mathbf{x}_i),
     \qquad \lambda\sim U(0,1).
 \end{equation}
-Như vậy, thay vì nhân bản nguyên mẫu, SMOTE tạo các điểm nằm trong vùng lân cận của dữ liệu thiểu số.
+Như vậy, thay vì nhân bản nguyên mẫu, SMOTE tạo các điểm mới nằm trên đoạn thẳng nối các mẫu thiểu số lân cận.
 
-\textbf{Nguyên tắc phòng ngừa rò rỉ dữ liệu} được thực hiện nghiêm ngặt: SMOTE chỉ áp dụng trên dữ liệu huấn luyện sau khi đã chia tập kiểm thử. Tập kiểm thử 6.000 mẫu không tham gia quá trình sinh dữ liệu và được giữ nguyên phân phối thực tế để đánh giá khả năng tổng quát hóa. Sau khi cân bằng, tập huấn luyện tăng từ 24.000 lên 37.382 mẫu, trong đó hai lớp đạt số lượng bằng nhau là 18.691 mẫu.
+\textbf{Nguyên tắc phòng ngừa rò rỉ dữ liệu:} SMOTE chỉ được áp dụng trên dữ liệu huấn luyện, \emph{sau khi} đã tách tập validation và tập kiểm thử. Tập validation và tập kiểm thử không tham gia sinh dữ liệu. Cụ thể, SMOTE được áp dụng hai lần độc lập:
+\begin{itemize}
+    \item Trên tập huấn luyện nội bộ: 19.200 $\rightarrow$ 29.906 mẫu (14.953 mẫu mỗi lớp).
+    \item Trên tập huấn luyện đầy đủ: 24.000 $\rightarrow$ 37.382 mẫu (18.691 mẫu mỗi lớp).
+\end{itemize}
 
-\begin{figure}[htbp]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=0.75\textwidth]{images/smote_distribution.png}
+    \includegraphics[width=0.7\textwidth]{images/smote_distribution.png}
     \caption{Phân phối nhãn trước và sau khi áp dụng SMOTE}
     \label{fig:smote_dist}
 \end{figure}
 
+\textbf{Lưu ý:} SMOTE nội suy trên toàn bộ đặc trưng, kể cả các biến phân loại (\texttt{SEX}, \texttt{EDUCATION}, \texttt{MARRIAGE}, \texttt{PAY\_i}), nên các mẫu tổng hợp có thể mang giá trị không nguyên (ví dụ \texttt{SEX}~$=1{,}37$). Các mô hình cây vẫn xử lý được nhờ phân tách theo ngưỡng, nhưng đây là một hạn chế của thiết kế hiện tại (Mục~\ref{sec:limitations}).
+
 \section{Chiến lược huấn luyện mô hình}
+\label{sec:training}
 
-\subsection{Đường tiền xử lý cho mô hình Logistic Regression}
+\subsection{Mô hình cơ sở: Logistic Regression}
 
-Mô hình hồi quy Logistic được huấn luyện làm mô hình cơ sở trên tập huấn luyện chưa cân bằng. Dữ liệu được xử lý thông qua \texttt{ColumnTransformer} gồm hai bước:
+Mô hình hồi quy Logistic được huấn luyện làm mốc tham chiếu trên \textbf{tập huấn luyện nội bộ chưa cân bằng} (19.200 mẫu). Dữ liệu được xử lý qua \texttt{ColumnTransformer}:
 \begin{itemize}
     \item Các biến \texttt{SEX}, \texttt{EDUCATION}, \texttt{MARRIAGE} và sáu biến trạng thái thanh toán được mã hóa bằng \texttt{OneHotEncoder(drop='first')}, loại bỏ một danh mục làm cột tham chiếu.
-    \item Các biến tài chính gồm hạn mức, sáu cột dư nợ và sáu cột thanh toán được chuẩn hóa bằng \texttt{StandardScaler}:
+    \item Các biến tiền tệ gồm hạn mức, sáu cột dư nợ và sáu cột thanh toán được chuẩn hóa bằng \texttt{StandardScaler}:
     \begin{equation}
         z=\frac{x-\mu}{\sigma}.
     \end{equation}
-    Các biến \texttt{AGE}, \texttt{credit\_util\_ratio}, \texttt{payment\_ratio} và \texttt{late\_payment\_count} được giữ nguyên thang đo.
+    \item Các biến \texttt{AGE}, \texttt{credit\_util\_ratio}, \texttt{payment\_ratio} và \texttt{late\_payment\_count} được giữ nguyên thang đo. Biến \texttt{paid\_full} không được đưa vào mô hình này.
 \end{itemize}
-Mô hình Logistic hồi quy sử dụng hàm sigmoid để ước lượng xác suất vỡ nợ:
+
+Mô hình sử dụng hàm sigmoid để ước lượng xác suất vỡ nợ:
 \begin{equation}
     P(Y=1\mid X)
     =\frac{1}{1+\exp\left[-(\beta_0+\beta_1X_1+\cdots+\beta_nX_n)\right]}.
 \end{equation}
-Kết quả ROC-AUC của mô hình cơ sở là thước đo chuẩn để đánh giá mức cải thiện của các mô hình phức tạp hơn.
 
 \subsection{Các mô hình Gradient Boosting}
 
-Hệ thống huấn luyện hai mô hình Gradient Boosting, XGBoost và LightGBM, trên dữ liệu đã cân bằng bằng SMOTE:
+Hệ thống huấn luyện hai mô hình Gradient Boosting trên dữ liệu đã cân bằng bằng SMOTE:
 \begin{itemize}
-    \item \textbf{XGBoost}: sử dụng cơ chế boosting theo từng cây và hỗ trợ điều chuẩn, lấy mẫu dòng và lấy mẫu đặc trưng nhằm giảm phương sai.
-    \item \textbf{LightGBM}: xây dựng cây theo hướng phát triển lá có lợi ích lớn nhất, giúp tăng tốc huấn luyện trên dữ liệu dạng bảng.
+    \item \textbf{XGBoost} \cite{xgb2016}: xây dựng cây theo từng mức (level-wise), hỗ trợ điều chuẩn $L_1$/$L_2$, lấy mẫu dòng và lấy mẫu đặc trưng nhằm giảm phương sai.
+    \item \textbf{LightGBM} \cite{lgb2017}: xây dựng cây theo hướng mở rộng lá có mức giảm lỗi lớn nhất (leaf-wise) kết hợp histogram, giúp tăng tốc huấn luyện trên dữ liệu dạng bảng.
 \end{itemize}
-Hai mô hình được chạy ở cấu hình mặc định và cấu hình đã tinh chỉnh. Các thiết lập mặc định dùng \texttt{n\_estimators}=200, \texttt{learning\_rate}=0.05 và \texttt{max\_depth}=6.
+
+Cấu hình mặc định của cả hai mô hình là \texttt{n\_estimators}~$=200$, \texttt{learning\_rate}~$=0{,}05$, \texttt{max\_depth}~$=6$, \texttt{random\_state}~$=42$; các tham số khác giữ giá trị mặc định của thư viện.
 
 \subsection{Tối ưu siêu tham số bằng Optuna}
 
-Các mô hình boost được tinh chỉnh bằng \textbf{Optuna} với 30 vòng thử cho mỗi thuật toán. Trong giai đoạn tuning, dữ liệu huấn luyện ban đầu 24.000 mẫu được chia tiếp thành 80\% tập huấn luyện nội bộ (19.200 mẫu) và 20\% tập validation (4.800 mẫu). SMOTE chỉ được áp dụng trên 19.200 mẫu nội bộ; tập validation không tham gia cân bằng. Với mỗi trial, mô hình được đánh giá bằng ROC-AUC trên tập validation.
-
-Sau khi chọn bộ tham số tốt nhất, mô hình được huấn luyện lại trên toàn bộ 24.000 mẫu huấn luyện gốc sau khi đã cân bằng bằng SMOTE, rồi mới được đánh giá trên tập kiểm thử 6.000 mẫu.
+Hai mô hình boosting được tinh chỉnh bằng \textbf{Optuna} \cite{optuna2019} với 30 trials cho mỗi thuật toán. Optuna sử dụng bộ lấy mẫu TPE (Tree-structured Parzen Estimator) với hạt giống cố định (\texttt{seed=42}) để kết quả có thể tái lập. Ở mỗi trial, mô hình được huấn luyện trên tập huấn luyện nội bộ đã SMOTE (29.906 mẫu) và chấm điểm bằng ROC-AUC trên tập validation (4.800 mẫu, không cân bằng).
 
 \begin{table}[H]
-\centering
-\caption{Không gian tìm kiếm siêu tham số trong Optuna}
-\label{tab:optuna_search_space}
-\begin{tblr}{
-    width = \textwidth,
-    colspec = {|l|c|X[l,m]|},
-    row{1} = {bg=Gray, font=\bfseries, c},
-    stretch = 1.3,
-    hlines, vlines
-}
-Siêu tham số & Miền tìm kiếm & Vai trò \\
-\texttt{max\_depth} & $[3,8]$ & Kiểm soát độ phức tạp của mỗi cây \\
-\texttt{learning\_rate} & $[0.01,0.3]$ & Điều chỉnh mức đóng góp của từng cây \\
-\texttt{n\_estimators} & $[100,400]$ & Xác định số lượng cây trong mô hình \\
-\texttt{subsample} & $[0.6,1.0]$ & Tỷ lệ mẫu huấn luyện được lấy cho mỗi cây \\
-\texttt{colsample\_bytree} / \newline \texttt{feature\_fraction} & $[0.6,1.0]$ & Tỷ lệ đặc trưng được lấy cho mỗi cây \\
-\end{tblr}
+    \centering
+    \caption{Không gian tìm kiếm siêu tham số trong Optuna}
+    \label{tab:optuna_search_space}
+    \begin{tabular}{|l|c|l|}
+        \hline
+        \rowcolor{Gray}
+        \textbf{Siêu tham số} & \textbf{Miền tìm kiếm} & \textbf{Vai trò} \\ \hline
+        \texttt{max\_depth} & $[3;\ 8]$ & Kiểm soát độ phức tạp của mỗi cây \\ \hline
+        \texttt{learning\_rate} & $[0{,}01;\ 0{,}3]$ & Mức đóng góp của từng cây \\ \hline
+        \texttt{n\_estimators} & $[100;\ 400]$ & Số lượng cây trong mô hình \\ \hline
+        \texttt{subsample} & $[0{,}6;\ 1{,}0]$ & Tỷ lệ mẫu được lấy cho mỗi cây \\ \hline
+        \texttt{colsample\_bytree} (XGBoost) & $[0{,}6;\ 1{,}0]$ & Tỷ lệ đặc trưng được lấy cho mỗi cây \\ \hline
+        \texttt{feature\_fraction} (LightGBM) & $[0{,}6;\ 1{,}0]$ & Tỷ lệ đặc trưng được lấy cho mỗi cây \\ \hline
+    \end{tabular}
 \end{table}
 
-Trong hai thuật toán, \texttt{colsample\_bytree} được dùng cho XGBoost và \texttt{feature\_fraction} được dùng cho LightGBM. Optuna sử dụng TPE (Tree-structured Parzen Estimator) để tận dụng kết quả các trial trước và tập trung thăm dò các vùng tham số có khả năng tối đa hóa ROC-AUC.
+Lưu ý rằng với LightGBM, \texttt{subsample} chỉ có hiệu lực khi \texttt{subsample\_freq}~$>0$; do cấu hình hiện tại giữ \texttt{subsample\_freq}~$=0$ nên tham số này thực tế không tác động đến LightGBM.
+
+Sau khi chọn được bộ tham số tốt nhất, mô hình được \textbf{huấn luyện lại trên tập huấn luyện đầy đủ đã SMOTE} (37.382 mẫu) rồi mới đánh giá trên tập kiểm thử.
+
+\subsection{Tóm tắt dữ liệu huấn luyện của từng mô hình}
+
+\begin{table}[H]
+    \centering
+    \caption{Dữ liệu huấn luyện của 5 mô hình}
+    \label{tab:train_data}
+    \begin{tabular}{|l|l|c|}
+        \hline
+        \rowcolor{Gray}
+        \textbf{Mô hình} & \textbf{Dữ liệu huấn luyện} & \textbf{Số mẫu} \\ \hline
+        Logistic Regression (Baseline) & Huấn luyện nội bộ, không SMOTE & 19.200 \\ \hline
+        LightGBM / XGBoost (Default) & Huấn luyện nội bộ + SMOTE & 29.906 \\ \hline
+        LightGBM / XGBoost (Tuned) & Huấn luyện đầy đủ + SMOTE & 37.382 \\ \hline
+    \end{tabular}
+\end{table}
+
+Như Bảng~\ref{tab:train_data} cho thấy, các mô hình Tuned được huấn luyện trên nhiều dữ liệu gốc hơn (24.000 so với 19.200 mẫu). Vì vậy, chênh lệch giữa mô hình Default và Tuned ở Chương~4 phản ánh tác động \emph{kết hợp} của việc tinh chỉnh siêu tham số và việc bổ sung dữ liệu, không hoàn toàn do Optuna.
 
 \section{Đánh giá và giải thích mô hình}
 
 \subsection{Các độ đo đánh giá}
 
-Hệ thống sử dụng tập kiểm thử không cân bằng để đánh giá các mô hình bằng các độ đo sau:
+Tất cả mô hình được đánh giá trên cùng tập kiểm thử 6.000 mẫu (không cân bằng), với ngưỡng phân loại mặc định 0,5:
 \begin{itemize}
-    \item \textbf{ROC-AUC}: đo khả năng phân biệt hai lớp trên toàn bộ ngưỡng xác suất.
+    \item \textbf{ROC-AUC}: đo khả năng xếp hạng (phân biệt) hai lớp trên toàn bộ các ngưỡng xác suất; không phụ thuộc vào ngưỡng được chọn.
     \item \textbf{Recall}: tỷ lệ khách hàng thực sự vỡ nợ được mô hình phát hiện:
     \begin{equation}
         Recall=\frac{TP}{TP+FN}.
     \end{equation}
-    Chỉ số này đặc biệt quan trọng vì bỏ sót khách hàng nợ xấu (\textit{False Negative}) có thể tạo thiệt hại trực tiếp cho danh mục cho vay.
-    \item \textbf{Precision}: tỷ lệ cảnh báo nợ xấu đúng trong tổng số cảnh báo:
+    Chỉ số này quan trọng vì bỏ sót khách hàng nợ xấu (\textit{False Negative}) gây thiệt hại trực tiếp cho danh mục cho vay.
+    \item \textbf{Precision}: tỷ lệ cảnh báo vỡ nợ đúng trong tổng số cảnh báo:
     \begin{equation}
         Precision=\frac{TP}{TP+FP}.
     \end{equation}
-    \item \textbf{F1-Score}: trung bình điều hòa của Precision và Recall, hỗ trợ đánh giá sự cân bằng giữa hai loại sai lầm:
+    \item \textbf{F1-Score}: trung bình điều hòa của Precision và Recall:
     \begin{equation}
-        F1=2\frac{Precision\times Recall}{Precision+Recall}.
+        F1=2\cdot\frac{Precision\times Recall}{Precision+Recall}.
     \end{equation}
 \end{itemize}
-Ngoài các độ đo trên, hệ thống còn trực quan hóa đường cong ROC và ma trận nhầm lẫn để phân tích hiệu năng theo từng loại dự đoán.
 
-\subsection{Giải thích mô hình bằng SHAP}
+Ngoài ra, hệ thống trực quan hóa đường cong ROC và ma trận nhầm lẫn để phân tích hiệu năng theo từng loại dự đoán.
 
-Mô hình Gradient Boosting được giải thích bằng SHAP (SHapley Additive exPlanations). Với \texttt{TreeExplainer}, SHAP phân bổ mức đóng góp của từng đặc trưng cho xác suất đầu ra của mỗi bản ghi:
-\begin{equation}
-    f(x)=g_0+\sum_{i=1}^{M}\phi_i,
-\end{equation}
-trong đó $g_0$ là giá trị nền của mô hình và $\phi_i$ là đóng góp của đặc trưng thứ $i$. SHAP summary plot biểu diễn đồng thời mức độ quan trọng và chiều tác động của đặc trưng đối với dự đoán rủi ro, từ đó hỗ trợ kiểm tra tính hợp lý của mô hình trước khi ứng dụng vào hệ thống chấm điểm tín dụng.
+\subsection{Giải thích mô hình}
+
+Hai công cụ được sử dụng để giải thích mô hình tốt nhất:
+\begin{itemize}
+    \item \textbf{Feature importance (gain):} mức giảm hàm mất mát trung bình mỗi lần đặc trưng được dùng để phân tách (chỉ số \texttt{gain} mặc định của XGBoost), sau đó được chuẩn hóa để tổng của tất cả đặc trưng bằng 1. Chỉ số này cho biết \emph{mức độ} quan trọng nhưng không cho biết \emph{chiều} tác động.
+    \item \textbf{SHAP} (SHapley Additive exPlanations) \cite{shap2017}: với \texttt{TreeExplainer}, SHAP phân rã đầu ra của mô hình cho từng bản ghi thành tổng đóng góp của các đặc trưng:
+    \begin{equation}
+        f(x)=\phi_0+\sum_{i=1}^{M}\phi_i,
+    \end{equation}
+    trong đó $\phi_0$ là giá trị kỳ vọng của đầu ra trên tập nền và $\phi_i$ là đóng góp của đặc trưng thứ $i$. Với XGBoost phân loại nhị phân, $f(x)$ là đầu ra ở thang \textbf{log-odds}; $\phi_i>0$ nghĩa là đặc trưng làm tăng nguy cơ vỡ nợ dự báo. Biểu đồ SHAP summary thể hiện đồng thời mức độ quan trọng và chiều tác động của từng đặc trưng.
+\end{itemize}

@@ -1,105 +1,139 @@
-% Chương này trình bày chi tiết kết quả của tất cả 5 mô hình
-% Nhiệm vụ:
-%   - Phần 1: Model Comparison, ROC Curves
-%   - Phần 2: Feature Importance, Business Interpretation
+% Chương này trình bày kết quả thực nghiệm của 5 mô hình.
+% Toàn bộ số liệu lấy từ outputs/compares/final_model_comparison.csv và run_summary.json
+% (chạy src/main.py với Optuna TPESampler(seed=42)).
 
 \chapter{KẾT QUẢ VÀ THẢO LUẬN}
-Tại chương này, nhóm hiện thực sẽ trình bày các phát hiện thực nghiệm thu được từ việc triển khai 5 mô hình học máy. Nội dung trình bày được tập trung vào việc đánh giá định lượng thông qua các chỉ số hiệu năng chuẩn, phân tích tác động của việc tối ưu hóa siêu tham số bằng Optuna và giải thích các đặc trưng đóng góp vào quyết định của mô hình dưới góc độ quản trị rủi ro ngân hàng.
+Chương này trình bày kết quả thực nghiệm của 5 mô hình đã mô tả ở Chương~3. Nội dung gồm: kết quả tinh chỉnh siêu tham số bằng Optuna, so sánh hiệu năng trên tập kiểm thử, phân tích ma trận nhầm lẫn và giải thích mô hình dưới góc độ quản trị rủi ro tín dụng. Mọi mô hình được đánh giá trên cùng tập kiểm thử 6.000 mẫu (1.327 khách hàng vỡ nợ) với ngưỡng phân loại 0,5.
 
-\section{Mô hình Boosting và Tối ưu hóa Optuna}
-LightGBM và XGBoost được lựa chọn vì khả năng xử lý tốt dữ liệu dạng bảng và các mối quan hệ phi tuyến. Nhóm đã sử dụng khung tối ưu hóa \textbf{Optuna} để thực hiện Bayesian Optimization nhằm tìm kiếm bộ siêu tham số tối ưu, giúp cải thiện đáng kể hiệu suất so với các thiết lập mặc định.
+\section{Kết quả tối ưu siêu tham số bằng Optuna}
 
-\subsection{Tối ưu hóa siêu tham số }
-Khác với phương pháp Grid Search truyền thống, Optuna sử dụng thuật toán \textit{Tree-structured Parzen Estimator (TPE)} để thăm dò không gian tham số một cách hiệu quả, tập trung vào các vùng có tiềm năng mang lại ROC-AUC cao hơn.
+Bảng~\ref{tab:params} so sánh cấu hình mặc định với bộ tham số tốt nhất mà Optuna tìm được sau 30 trials trong không gian tìm kiếm ở Bảng~\ref{tab:optuna_search_space}.
 
 \begin{table}[H]
     \centering
-    \caption{So sánh bộ siêu tham số trước và sau khi tối ưu hóa}
+    \caption{Siêu tham số mặc định và siêu tham số tối ưu do Optuna tìm được}
     \label{tab:params}
-    \begin{tabular}{|l|c|c|p{6.5cm}|}
+    \begin{tabular}{|l|c|c|c|}
         \hline
         \rowcolor{Gray}
-        \textbf{Siêu tham số} & \textbf{Mặc định} & \textbf{Tối ưu (Tuned)} & \textbf{Ý nghĩa và tác động} \\ \hline
-        learning\_rate & 0.1 & 0.015 - 0.028 & Giảm tốc độ học giúp mô hình hội tụ tới điểm tối ưu toàn cục bền vững hơn, tránh hiện tượng nhảy quá điểm tối ưu. \\ \hline
-        max\_depth & 6 / -1 & 4 - 5 & Giới hạn độ sâu cây giúp mô hình bớt phức tạp, trực tiếp giảm thiểu hiện tượng Overfitting trên dữ liệu nhiễu. \\ \hline
-        num\_leaves & 31 & 24 - 40 & Điều chỉnh số lượng lá tối đa trong một cây để cân bằng giữa Bias và Variance. \\ \hline
-        lambda\_l1 ($\alpha$) & 0 & 0.25 - 0.45 & Áp dụng cơ chế Regularization $L_1$ để tạo sự thưa thớt (sparsity), giúp loại bỏ ảnh hưởng của các đặc trưng ít quan trọng. \\ \hline
-        lambda\_l2 ($\lambda$) & 1 & 2.5 - 4.8 & Tăng cường $L_2$ Regularization để kiểm soát trọng số của các nút, giúp mô hình ổn định hơn khi gặp dữ liệu lạ. \\ \hline
-        n\_estimators & 100 & 850 - 1200 & Tăng số lượng cây kết hợp với learning rate thấp giúp nâng cao khả năng học sâu các mẫu hành vi khách hàng. \\ \hline
+        \textbf{Siêu tham số} & \textbf{Mặc định} & \textbf{XGBoost (Tuned)} & \textbf{LightGBM (Tuned)} \\ \hline
+        max\_depth & 6 & 4 & 4 \\ \hline
+        learning\_rate & 0,05 & 0,0161 & 0,0265 \\ \hline
+        n\_estimators & 200 & 144 & 135 \\ \hline
+        subsample & 1,0 & 0,965 & 0,849$^{*}$ \\ \hline
+        colsample\_bytree / feature\_fraction & 1,0 & 0,987 & 0,985 \\ \hline
+        ROC-AUC tốt nhất trên validation & -- & 0,7678 & 0,7673 \\ \hline
     \end{tabular}
+
+    \vspace{2pt}
+    {\footnotesize $^{*}$Không có hiệu lực với LightGBM vì \texttt{subsample\_freq}~$=0$ (xem Mục~\ref{sec:training}).}
 \end{table}
 
-\textbf{Tác động hiệu năng:}
-Việc tối ưu hóa không chỉ đơn thuần là tăng các con số, mà còn mang lại những thay đổi về bản chất dự báo:
+\textbf{Nhận xét:}
 \begin{itemize}
-    \item \textbf{Khả năng tổng quát hóa:} Khoảng cách sai số giữa tập huấn luyện và tập kiểm thử thu hẹp đáng kể, xuống còn dưới 1.5\%, chứng minh bộ tham số mới đã kiểm soát tốt hiện tượng quá khớp.
-    \item \textbf{Chỉ số Recall cải thiện:} Chỉ số Recall tăng từ 0.50 lên xấp xỉ 0.57. Điều này cực kỳ quan trọng trong thực tế tín dụng, vì nó có nghĩa là ngân hàng phát hiện thêm được gần 15\% tổng số ca nợ xấu tiềm ẩn so với các mô hình chưa được tinh chỉnh.
+    \item Cả hai mô hình hội tụ về cấu hình \textbf{đơn giản hơn} mặc định: cây nông hơn (\texttt{max\_depth}~$=4$), tốc độ học nhỏ hơn và ít cây hơn. Điều này cho thấy với dữ liệu này, cấu hình mặc định có xu hướng quá khớp nhẹ, và một mô hình ít phức tạp hơn tổng quát hóa tốt hơn.
+    \item Tỷ lệ lấy mẫu đặc trưng gần 1 ở cả hai mô hình, tức gần như mọi đặc trưng đều được dùng cho mỗi cây.
+    \item ROC-AUC trên tập kiểm thử (Bảng~\ref{tab:results}) thấp hơn ROC-AUC trên validation khoảng 0,012. Khoảng chênh này nhỏ và có thể đến từ việc tham số được chọn theo chính tập validation, cũng như biến động giữa hai tập dữ liệu khác nhau.
 \end{itemize}
 
-\section{Đánh giá và So sánh hiệu năng}
-Dưới đây là bảng so sánh toàn diện hiệu năng của 5 mô hình trên tập kiểm thử (6.102 mẫu):
+\section{So sánh hiệu năng các mô hình}
 
 \begin{table}[H]
     \centering
-    \caption{So sánh hiệu năng giữa các mô hình trên tập kiểm thử}
+    \caption{Hiệu năng của 5 mô hình trên tập kiểm thử (6.000 mẫu)}
     \label{tab:results}
     \begin{tabular}{|l|c|c|c|c|}
         \hline
         \rowcolor{Gray}
         \textbf{Mô hình} & \textbf{ROC-AUC} & \textbf{F1-Score} & \textbf{Recall} & \textbf{Precision} \\ \hline
-        Logistic Regression (Baseline) & 0.7477 & 0.4617 & 0.3542 & 0.6629 \\ \hline
-        LightGBM (Default) & 0.7520 & 0.4950 & 0.5072 & 0.4835 \\ \hline
-        XGBoost (Default) & 0.7498 & 0.4954 & 0.5057 & 0.4855 \\ \hline
-        XGBoost (Tuned) & 0.7545 & 0.5042 & 0.5712 & 0.4512 \\ \hline
-        LightGBM (Tuned) & 0.7536 & 0.5052 & 0.5697 & 0.4538 \\ \hline
+        Logistic Regression (Baseline) & 0,7477 & 0,4617 & 0,3542 & \textbf{0,6629} \\ \hline
+        LightGBM (Default) & 0,7535 & 0,4919 & 0,5026 & 0,4816 \\ \hline
+        XGBoost (Default) & 0,7506 & 0,4958 & 0,5087 & 0,4835 \\ \hline
+        XGBoost (Tuned) & \textbf{0,7555} & \textbf{0,5038} & \textbf{0,5735} & 0,4492 \\ \hline
+        LightGBM (Tuned) & 0,7547 & 0,5028 & 0,5667 & 0,4519 \\ \hline
     \end{tabular}
 \end{table}
-
-
-\subsection{Phân tích chuyên sâu và Khuyến nghị triển khai}
-
-Dựa trên kết quả thực nghiệm, nhóm quyết định lựa chọn \textbf{XGBoost (Tuned)} là mô hình tốt nhất để triển khai thực tế vì các lý do sau:
-
-\begin{enumerate}
-    \item \textbf{Khả năng phân loại mô hình:} Mô hình đạt chỉ số \textbf{ROC-AUC = 0.7545}, cao nhất trong tất cả các mô hình. Điều này chứng tỏ XGBoost có khả năng phân tách khách hàng tốt và khách hàng xấu ổn định nhất trên toàn bộ các ngưỡng xác suất.
-    \item \textbf{Ưu tiên tổng thể (Recall):} Trong quản trị rủi ro tín dụng, việc bỏ sót một khách hàng nợ xấu gây thiệt hại kinh tế lớn hơn nhiều so với việc từ chối nhầm một khách hàng tốt. Với chỉ số \textbf{Recall = 0.5712}, XGBoost phát hiện được nhiều ca rủi ro nhất, giúp ngân hàng chủ động ngăn chặn tổn thất tài chính hiệu quả hơn mô hình Baseline tới 61\%.
-    \item \textbf{Tính ổn định và tin cậy:} Mặc dù Precision của XGBoost thấp hơn mô hình Logistic truyền thống, nhưng sự đánh đổi này là cần thiết để đạt được sự an toàn tối đa cho danh mục cho vay.
-\end{enumerate}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.85\textwidth]{../outputs/compares/final_roc_comparison.png}
-    \caption{Đường cong ROC cho thấy XGBoost (Tuned) chiếm vị trí ưu thế nhất}
+    \caption{Đường cong ROC của 5 mô hình trên tập kiểm thử}
     \label{fig:roc_curve_all}
 \end{figure}
 
+\textbf{Phân tích kết quả:}
+\begin{enumerate}
+    \item \textbf{Khả năng phân biệt (ROC-AUC) của các mô hình rất sát nhau.} Toàn bộ 5 mô hình nằm trong khoảng 0,7477 -- 0,7555. Các mô hình boosting chỉ hơn baseline từ 0,003 đến 0,008, và hai mô hình Tuned chỉ chênh nhau 0,0008. Hình~\ref{fig:roc_curve_all} cũng cho thấy các đường ROC gần như chồng lên nhau; đáng chú ý, ở vùng tỷ lệ báo động sai thấp (FPR~$<0{,}2$) đường của Logistic Regression thậm chí nhỉnh hơn, còn các mô hình boosting chỉ vượt trội rõ hơn ở vùng FPR~$>0{,}4$.
 
-\section{Phân tích Độ Quan Trọng của Đặc Trưng (Feature Importance)}
-Việc hiểu được "tại sao" mô hình đưa ra quyết định là yếu tố then chốt để ngân hàng tin tưởng vào hệ thống AI.
+    \item \textbf{Khác biệt lớn nằm ở Recall và Precision.} Các mô hình boosting có Recall cao hơn hẳn baseline (0,50--0,57 so với 0,35) nhưng Precision thấp hơn (0,45--0,48 so với 0,66). Vì ROC-AUC gần như tương đương, sự khác biệt này chủ yếu đến từ việc các mô hình boosting được huấn luyện trên dữ liệu đã SMOTE (tỷ lệ lớp 50/50), khiến xác suất dự báo bị đẩy lên và nhiều khách hàng vượt ngưỡng 0,5 hơn. Nói cách khác, SMOTE chủ yếu \emph{dịch chuyển điểm vận hành} trên đường ROC theo hướng ưu tiên Recall, chứ không làm tăng đáng kể khả năng xếp hạng rủi ro.
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.95\textwidth]{../outputs/compares/feature_importance_best.png}
-    \caption{Top 10 đặc trưng quan trọng nhất theo thuật toán Gains của XGBoost}
-    \label{fig:feature_importance_chart}
-\end{figure}
-
-\textbf{Business Interpretation - Góc nhìn kinh doanh:} Kết quả phân tích đặc trưng mang lại những thông tin quý giá cho bộ phận quản trị rủi ro:
-\begin{itemize}
-    \item \textbf{Yếu tố dự báo mạnh nhất - late\_payment\_count:} Đặc trưng này chiếm vị trí áp đảo. Điều này phản ánh rằng khách hàng có thói quen thanh toán nợ trễ có xu hướng lặp lại hành vi này và có nguy cơ cao chuyển thành nợ xấu thực sự. Đây là điểm quan trọng nhất cần theo dõi.
-    \item \textbf{Lịch sử thanh toán gần nhất (PAY\_0, PAY\_2):} Trạng thái thanh toán của tháng hiện tại và tháng trước đó có trọng số cao hơn các tháng xa hơn. Điều này tuân theo nguyên tắc "Recency" trong phân tích tài chính, rằng hành vi gần nhất phản ánh rõ nhất khả năng thanh toán hiện tại.
-    \item \textbf{Thông tin nhân khẩu học:} Mặc dù các biến hành vi chiếm ưu thế, nhưng các yếu tố như Trình độ học vấn - EDUCATION và Tình trạng hôn nhân - MARRIAGE vẫn đóng vai trò là các biến điều tiết, giúp mô hình phân lớp khách hàng ở mức độ chi tiết hơn.
-\end{itemize}
-
+    \item \textbf{Tác động của tinh chỉnh.} So với bản mặc định, XGBoost (Tuned) tăng ROC-AUC 0,0049 và Recall 6,5 điểm phần trăm (0,5087 $\rightarrow$ 0,5735); LightGBM (Tuned) tăng ROC-AUC 0,0012 và Recall 6,4 điểm phần trăm (0,5026 $\rightarrow$ 0,5667). Đổi lại, Precision giảm khoảng 3 điểm phần trăm. Như đã nêu ở Bảng~\ref{tab:train_data}, mức cải thiện này là tác động kết hợp của siêu tham số mới và việc huấn luyện lại trên tập lớn hơn.
+\end{enumerate}
 
 \section{Ma trận nhầm lẫn (Confusion Matrix)}
+
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.48\textwidth]{../outputs/compares/confusion_xgb_tuned.png}
     \includegraphics[width=0.48\textwidth]{../outputs/compares/confusion_lgb_tuned.png}
-    \caption{Ma trận nhầm lẫn XGBoost (trái), LightGBM (phải)}
+    \caption{Ma trận nhầm lẫn của XGBoost Tuned (trái) và LightGBM Tuned (phải)}
     \label{fig:confusion}
 \end{figure}
 
-\textbf{Nhận xét:} XGBoost Tuned có mức chỉ số recall cao, phát hiện nhiều khách hàng nợ xấu hơn, phù hợp mục tiêu kiểm soát rủi ro. LightGBM Tuned cân bằng hơn giữa Recall và Precision. Cả hai đều có tỷ lệ dự báo đúng cao với nhóm khách hàng không nợ xấu. \\
-\textbf{Kết luận:} Dựa trên các phân tích trên, XGBoost (Tuned) được đề xuất là mô hình chính để triển khai trong hệ thống chấm điểm tín dụng của ngân hàng, với khả năng phát hiện rủi ro vượt trội và sự giải thích rõ ràng về các yếu tố ảnh hưởng đến quyết định cho vay.
+\begin{table}[H]
+    \centering
+    \caption{Số lượng dự đoán theo từng loại trên tập kiểm thử}
+    \label{tab:confusion_counts}
+    \begin{tabular}{|l|c|c|c|c|c|}
+        \hline
+        \rowcolor{Gray}
+        \textbf{Mô hình} & \textbf{TN} & \textbf{FP} & \textbf{FN} & \textbf{TP} & \textbf{Accuracy} \\ \hline
+        Logistic Regression (Baseline) & 4.434 & 239 & 857 & 470 & 81,7\% \\ \hline
+        XGBoost (Tuned) & 3.740 & 933 & 566 & 761 & 75,0\% \\ \hline
+        LightGBM (Tuned) & 3.761 & 912 & 575 & 752 & 75,2\% \\ \hline
+    \end{tabular}
+\end{table}
+
+\textbf{Nhận xét:}
+\begin{itemize}
+    \item So với baseline, XGBoost (Tuned) phát hiện thêm \textbf{291} khách hàng vỡ nợ (761 so với 470, tức Recall tăng tương đối khoảng 62\%), nhưng đổi lại tăng thêm \textbf{694} cảnh báo sai (933 so với 239). Đây là sự đánh đổi điển hình giữa Recall và Precision.
+    \item Accuracy của baseline cao hơn (81,7\% so với 75\%) nhưng điều này không phản ánh hiệu quả quản trị rủi ro, vì baseline bỏ sót 857/1.327 khách hàng vỡ nợ (64,6\%).
+    \item Hai mô hình Tuned có ma trận nhầm lẫn gần như giống nhau: XGBoost phát hiện nhiều hơn 9 ca vỡ nợ nhưng cũng có nhiều hơn 21 cảnh báo sai.
+\end{itemize}
+
+\section{Giải thích mô hình}
+
+Phần này phân tích mô hình XGBoost (Tuned) bằng hai công cụ đã mô tả tại Chương~3.
+
+\subsection{Độ quan trọng đặc trưng (Feature Importance)}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../outputs/compares/feature_importance_best.png}
+    \caption{Top 10 đặc trưng quan trọng nhất của XGBoost (Tuned) theo chỉ số gain}
+    \label{fig:feature_importance_chart}
+\end{figure}
+
+Theo chỉ số gain, \texttt{late\_payment\_count} chiếm vị trí áp đảo với \textbf{27,5\%} tổng mức quan trọng, cao gấp hơn 3 lần đặc trưng đứng thứ hai là \texttt{paid\_full} (8,5\%). Tiếp theo là \texttt{PAY\_2} (6,0\%), \texttt{SEX} (5,5\%), \texttt{PAY\_4} (4,7\%), \texttt{PAY\_3} (4,5\%), \texttt{MARRIAGE} (4,2\%) và \texttt{PAY\_0} (3,6\%). Hai trong ba đặc trưng hàng đầu là đặc trưng phái sinh, khẳng định giá trị của bước kỹ nghệ đặc trưng. \texttt{PAY\_0} có gain tương đối thấp dù tương quan rất mạnh với biến mục tiêu, do phần lớn thông tin của nó đã được \texttt{late\_payment\_count} hấp thụ ở các lần phân tách đầu tiên.
+
+\subsection{Phân tích SHAP}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{../outputs/compares/shap_summary_xgb_best.png}
+    \caption{SHAP summary plot của XGBoost (Tuned) trên tập huấn luyện (thang log-odds)}
+    \label{fig:shap_summary}
+\end{figure}
+
+Trên Hình~\ref{fig:shap_summary}, mỗi điểm là một khách hàng; trục hoành là giá trị SHAP (đóng góp vào log-odds vỡ nợ), màu thể hiện giá trị đặc trưng (đỏ: cao, xanh: thấp). Các kết luận chính:
+\begin{itemize}
+    \item \textbf{Hành vi thanh toán là động lực chính:} \texttt{late\_payment\_count} và \texttt{PAY\_0} đứng đầu. Khách hàng không có tháng trễ hạn nào bị đẩy mạnh về phía rủi ro thấp, trong khi giá trị \texttt{PAY\_0} cao (đang trễ hạn ở tháng gần nhất) làm tăng log-odds tới khoảng $+1{,}0$. Kết quả này nhất quán với phân tích tương quan ở Chương~2 và nguyên tắc ``hành vi gần nhất phản ánh rõ nhất khả năng thanh toán''.
+    \item \textbf{Thanh toán đầy đủ giảm rủi ro:} \texttt{paid\_full}~$=1$ có SHAP âm rõ rệt; \texttt{LIMIT\_BAL} cao và \texttt{PAY\_AMT} cao cũng làm giảm rủi ro, còn \texttt{credit\_util\_ratio} cao làm tăng rủi ro --- đều đúng với trực giác nghiệp vụ.
+    \item \textbf{Biến nhân khẩu học có tác động đáng kể:} \texttt{MARRIAGE}, \texttt{SEX} và \texttt{EDUCATION} lần lượt xếp hạng 3, 4, 5. Chiều tác động khớp với EDA: nhóm đã kết hôn (mã 1), nam giới (mã 1) có rủi ro cao hơn; nhóm học vấn ``Khác'' (mã 4) có rủi ro thấp hơn hẳn. Tuy nhiên, mức độ quan trọng của các biến này lớn hơn nhiều so với mức tương quan yếu quan sát được ở Chương~2. Một nguyên nhân khả dĩ là SMOTE tạo ra các giá trị không nguyên cho biến phân loại (Mục~\ref{sec:smote}), khiến mô hình dễ dùng chúng để phân tách các mẫu tổng hợp. Điều này cùng với tính nhạy cảm của các thuộc tính như giới tính cần được xem xét kỹ trước khi triển khai.
+\end{itemize}
+
+\section{Lựa chọn mô hình}
+
+Dựa trên kết quả trên tập kiểm thử, nhóm đề xuất \textbf{XGBoost (Tuned)} làm mô hình chính vì đạt ROC-AUC (0,7555), Recall (0,5735) và F1-Score (0,5038) cao nhất trong 5 mô hình. Trong quản trị rủi ro tín dụng, bỏ sót một khách hàng vỡ nợ thường gây thiệt hại lớn hơn so với từ chối nhầm một khách hàng tốt, nên Recall cao là tiêu chí được ưu tiên.
+
+Tuy vậy, cần lưu ý rằng khoảng cách giữa XGBoost (Tuned) và LightGBM (Tuned) rất nhỏ (ROC-AUC chênh 0,0008, F1 chênh 0,001) và có thể thay đổi khi dùng một cách chia dữ liệu khác. Do đó, có thể xem hai mô hình này là \textbf{tương đương}; việc chọn XGBoost dựa trên kết quả của thí nghiệm hiện tại chứ không phải một ưu thế đã được kiểm định thống kê.

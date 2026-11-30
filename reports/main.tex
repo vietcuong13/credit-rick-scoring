@@ -6,14 +6,33 @@
 \makeatother
 \usepackage{tabularray}
 \usepackage{booktabs}
-\usepackage[utf8]{inputenc}
-\usepackage[T5]{fontenc}
+% ---- Font tiếng Việt: chạy đúng với cả pdfLaTeX và XeLaTeX/LuaLaTeX ----
+\usepackage{iftex}
+\ifPDFTeX
+    % pdfLaTeX (latexmk -pdf, Overleaf mặc định)
+    \usepackage[utf8]{inputenc}
+    \usepackage[T5]{fontenc}
+    \usepackage{mathptmx}
+\else
+    % XeLaTeX / LuaLaTeX (VS Code LaTeX Workshop: latexmk -xelatex)
+    \usepackage{mathptmx} % giữ font toán kiểu Times
+    \usepackage[no-math]{fontspec}
+    \setmainfont{texgyretermes}[
+        Extension       = .otf,
+        UprightFont     = *-regular,
+        BoldFont        = *-bold,
+        ItalicFont      = *-italic,
+        BoldItalicFont  = *-bolditalic,
+        SlantedFont     = *-italic,
+        BoldSlantedFont = *-bolditalic
+    ]
+\fi
 \usepackage[vietnamese]{babel}
-\usepackage{mathptmx}
 \usepackage[left=2.5cm, right=2cm, top=3cm, bottom=2.5cm]{geometry}
 \usepackage{indentfirst}
 \usepackage{setspace}
 \renewcommand{\baselinestretch}{1.3}
+\setlength{\emergencystretch}{3em}
 
 \usepackage{amsmath, amsfonts, amssymb, latexsym}
 \usepackage{gensymb}
@@ -23,6 +42,7 @@
 \usepackage{subfig}
 \usepackage{enumitem}
 \setlist[itemize]{noitemsep, topsep=0pt}
+\setlist[enumerate]{noitemsep, topsep=0pt}
 \usepackage{titlesec}
 \usepackage[bottom]{footmisc}
 \usepackage{xurl}
@@ -54,12 +74,16 @@
     \end{minipage}
 }
 
+% Phần đầu (số La Mã) chỉ ghi "Trang i"; phần nội dung ghi "Trang 1/N"
+\newif\ifmainmatter
+\newcommand{\pageinfo}{Trang \thepage\ifmainmatter/\pageref{LastPage}\fi}
+
 \fancypagestyle{fancy}{
     \fancyhf{}
     \fancyhead[L]{\schoolHeader}
     \fancyhead[R]{\small \slshape \leftmark}
     \fancyfoot[L]{\small Bài tập lớn P4AI-DS}
-    \fancyfoot[R]{\small Trang \thepage/\pageref{LastPage}}
+    \fancyfoot[R]{\small \pageinfo}
     \renewcommand{\headrulewidth}{0.5pt}
     \renewcommand{\footrulewidth}{0.5pt}
 }
@@ -67,9 +91,9 @@
 \fancypagestyle{plain}{
     \fancyhf{}
     \fancyhead[L]{\schoolHeader}
-    \fancyhead[R]{} 
+    \fancyhead[R]{}
     \fancyfoot[L]{\small Bài tập lớn P4AI-DS}
-    \fancyfoot[R]{\small Trang \thepage/\pageref{LastPage}}
+    \fancyfoot[R]{\small \pageinfo}
     \renewcommand{\headrulewidth}{0.5pt}
     \renewcommand{\footrulewidth}{0.5pt}
 }
@@ -136,16 +160,16 @@
 
   \vspace{1.5cm}
   \begin{tabular}{r l l}
-    \textbf{GVHD:} & Thầy Huỳnh Văn Thống & \\
+    \textbf{GVHD:} & ThS. Trần Huy & \\
     & & \\ 
-    \textbf{SVTH:} & Phạm Thanh Phong & \textbf{2212564} \\
-                   & Hoàng Phương Bình & \textbf{2210305} \\
-                   & Võ Lê Anh Nghĩa & \textbf{2252530} \\
-                   & Vũ Xuân Chính & \textbf{2210392} \\
+    \textbf{SVTH:} & Trịnh Việt Cường & \textbf{2210447} \\
+                   & Tôn Võ Hoài Khiêm & \textbf{2211576} \\
+                   & Bùi Nhật Tân & \textbf{2313045} \\
+                   & Nguyễn Trọng Nhân & \textbf{2312445} \\
   \end{tabular}
   
   \vfill
-  \fontsize{11pt}{15pt}\selectfont Thành phố Hồ Chí Minh, tháng 04 năm 2026
+  \fontsize{11pt}{15pt}\selectfont Thành phố Hồ Chí Minh, tháng 11 năm 2026
   \vspace{1.0cm}
 \end{center}
 \end{titlepage}
@@ -164,16 +188,16 @@
     }
         STT & MSSV & Họ và Tên & Nhiệm vụ phân công & Mức độ \\
         
-        1 & 2212564 & Phạm Thanh Phong & 
+        1 & 2210447 & Trịnh Việt Cường & 
         {\textbf{Báo cáo:} Viết Báo Cáo LATEX \\ \textbf{Kỹ thuật:} Data Cleaning, Feature Engineering (chung), Evaluation (Đánh giá mô hình)} & 100\% \\
         
-        2 & 2210305 & Hoàng Phương Bình & 
+        2 & 2211576 & Tôn Võ Hoài Khiêm & 
         {\textbf{Báo cáo:} Viết Báo Cáo LATEX \\ \textbf{Kỹ thuật:} Khởi tạo \& Load Data, EDA (Khám phá dữ liệu), Explainability (SHAP)} & 100\% \\
         
-        3 & 2252530 & Võ Lê Anh Nghĩa & 
-        {\textbf{Báo cáo:} Viết Báo Cáo LATEX \& 5 \\ \textbf{Kỹ thuật:} Khảo sát tài liệu, Data Split \& Encoding, Chạy Baseline Models} & 100\% \\
+        3 & 2313045 & Bùi Nhật Tân & 
+        {\textbf{Báo cáo:} Viết Báo Cáo LATEX  \\ \textbf{Kỹ thuật:} Khảo sát tài liệu, Data Split \& Encoding, Chạy Baseline Models} & 100\% \\
         
-        4 & 2210392 & Vũ Xuân Chính & 
+        4 & 2312445 & Nguyễn Trọng Nhân & 
         {\textbf{Báo cáo:} Viết Báo Cáo LATEX \\ \textbf{Kỹ thuật:} Feature Engineering (chung), Xử lý mất cân bằng (SMOTE), Advanced Models, Hyper-parameter Tuning (Optuna)} & 100\% \\
     \end{tblr}
 \end{center}
@@ -200,6 +224,7 @@
 
 \newpage
 \pagenumbering{arabic}
+\mainmattertrue
 
 \input{chapters/01_intro}
 \input{chapters/02_eda}

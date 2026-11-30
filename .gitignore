@@ -15,4 +15,5 @@ outputs/**
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+*.xdv
 *.pdf

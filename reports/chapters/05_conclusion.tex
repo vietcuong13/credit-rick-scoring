@@ -1,144 +1,105 @@
-% Chương này tổng hợp kết quả, khuyến nghị thực tiễn, giới hạn, và hướng phát triển
+% Chương này tổng hợp kết quả, khuyến nghị thực tiễn, giới hạn và hướng phát triển.
 \chapter{KẾT LUẬN}
 
-\section{Các Kết Quả Chính}
+\section{Các kết quả chính}
 
-Dự án đã thực thi thành công một quy trình hoàn chỉnh để giải quyết bài toán dự báo rủi ro tín dụng. Những đạt được chính bao gồm:
-
-\begin{itemize}
-
-    \item \textbf{ROC-AUC cao nhất là 0.7545} (XGBoost Tuned), vượt trội so với Baseline Logistic Regression (0.7477), tương ứng mức tăng 0.68 điểm phần trăm.
-
-    \item \textbf{Recall cao nhất là 0.5712} (XGBoost Tuned), có nghĩa mô hình bắt được 57.1\% số khách hàng thực tế sẽ vỡ nợ - giảm thiểu đáng kể rủi ro bỏ sót (False Negative).
-
-    \item \textbf{Feature Engineering hiệu quả:} Đặc trưng \textit{late\_payment\_count} được tạo từ kỹ nghệ đặc trưng đạt tầm quan trọng hàng đầu (33.58\%), khẳng định giá trị của việc trích xuất các chỉ số tài chính có ý nghĩa.
-
-    \item \textbf{SMOTE xử lý hiệu quả:} Việc cân bằng lớp bằng SMOTE giúp các mô hình học được ranh giới quyết định của nhóm khách hàng quỵt nợ tốt hơn, tránh bị thiên kiến về lớp đa số.
-    
-    \item \textbf{Ensemble Learning vượt trội:} Ensemble models (LightGBM, XGBoost) cải thiện ROC-AUC khoảng 0.4--0.7\% so với Baseline, cho thấy khả năng bắt các mối quan hệ phi tuyến của gradient boosting.
-
-\end{itemize}
-
-\section{Đánh Giá và So Sánh Hiệu Năng}
-
-Bảng 4.1 (cập nhật) trình bày so sánh hiệu năng giữa các mô hình trên tập kiểm thử:
-
-\begin{table}[H]
-    \centering
-    \caption{So sánh hiệu năng giữa các mô hình trên tập kiểm thử}
-    \label{tab:model_comparison_updated}
-    \begin{tabular}{|l|c|c|c|c|}
-        \hline
-        \rowcolor{Gray}
-        \textbf{Mô hình} & \textbf{ROC-AUC} & \textbf{F1-Score} & \textbf{Recall} & \textbf{Precision} \\ \hline
-        Logistic Regression (Baseline) & 0.7477 & 0.4617 & 0.3542 & 0.6629 \\ \hline
-        LightGBM (Default) & 0.7520 & 0.4950 & 0.5072 & 0.4835 \\ \hline
-        XGBoost (Default) & 0.7498 & 0.4954 & 0.5057 & 0.4855 \\ \hline
-        XGBoost (Tuned) & 0.7545 & 0.5042 & 0.5712 & 0.4512 \\ \hline
-        LightGBM (Tuned) & 0.7536 & 0.5052 & 0.5697 & 0.4538 \\ \hline
-    \end{tabular}
-\end{table}
-
-XGBoost Tuned là mô hình đạt ROC-AUC cao nhất (0.7545) và Recall cao nhất (0.5712), cho thấy khả năng phân biệt tổng thể tốt nhất cũng như khả năng phát hiện khách hàng vỡ nợ cao nhất trong bộ thí nghiệm. LightGBM Tuned đứng ngay sau với ROC-AUC = 0.7536 và F1-Score cao nhất (0.5052), thể hiện sự cân bằng tốt hơn giữa Precision và Recall.
-
-Một điểm đáng chú ý là Logistic Regression (Baseline) đạt Precision rất cao (0.6629) do xu hướng dự báo thận trọng --- ít dự báo vỡ nợ hơn, nhưng khi dự báo thì khá chính xác. Tuy nhiên, Recall chỉ đạt 0.3542, tức là bỏ sót đến 64.6\% trường hợp vỡ nợ thực tế, điều này không chấp nhận được trong bối cảnh quản lý rủi ro tín dụng. Quá trình Optuna tuning mang lại cải thiện ổn định khoảng 0.3--0.5\% ROC-AUC so với các mô hình mặc định, xác nhận giá trị của Bayesian Optimization dù mức tăng không đột phá.
-
-\section{Ứng Dụng Thực Tế}
-
-Mô hình \textbf{XGBoost Tuned} được đề xuất để triển khai vào hệ thống thẩm định tự động của ngân hàng với những lợi ích:
+Dự án đã xây dựng hoàn chỉnh một quy trình dự báo rủi ro tín dụng, từ làm sạch dữ liệu, kỹ nghệ đặc trưng, cân bằng dữ liệu, huấn luyện -- tinh chỉnh mô hình đến đánh giá và giải thích. Các kết quả chính (Bảng~\ref{tab:results}):
 
 \begin{itemize}
 
-    \item Với ROC-AUC = 0.7545 và Recall = 0.5712, mô hình cho thấy khả năng phân biệt tốt giữa khách hàng có nguy cơ vỡ nợ và khách hàng không vỡ nợ, đồng thời phát hiện được hơn một nửa số trường hợp rủi ro thực tế.
+    \item \textbf{ROC-AUC cao nhất đạt 0,7555} (XGBoost Tuned), cao hơn baseline Logistic Regression (0,7477) khoảng 0,008. Toàn bộ các mô hình boosting chỉ hơn baseline từ 0,003 đến 0,008 ROC-AUC, cho thấy với 27 đặc trưng hiện có, khả năng xếp hạng rủi ro của mô hình tuyến tính đã khá tốt và phần cải thiện từ mô hình phi tuyến là có nhưng khiêm tốn.
 
-    \item Hỗ trợ quyết định cấp hạn mức tín dụng cá nhân hóa dựa trên xác suất vỡ nợ dự báo.
+    \item \textbf{Recall cao nhất đạt 0,5735} (XGBoost Tuned): mô hình phát hiện được 761/1.327 khách hàng vỡ nợ trong tập kiểm thử, nhiều hơn baseline 291 trường hợp. Đổi lại, số cảnh báo sai tăng thêm 694 trường hợp và Precision giảm từ 0,66 xuống 0,45.
 
-    \item Giảm tỷ lệ nợ xấu thông qua sàng lọc sớm khách hàng có nguy cơ quỵt nợ trước cấp tín dụng.
-    
-    \item Feature importance rõ ràng giúp team quản lý rủi ro giải thích quyết định cho khách hàng và các cơ quan quản lý.
-    
-    \item Trong trường hợp ưu tiên tốc độ inference trong môi trường production, LightGBM Tuned là lựa chọn thay thế phù hợp với hiệu năng tương đương (ROC-AUC = 0.7536, F1 = 0.5052) nhưng tốc độ suy luận nhanh hơn.
+    \item \textbf{Kỹ nghệ đặc trưng có giá trị rõ rệt:} \texttt{late\_payment\_count} là biến tương quan mạnh nhất với vỡ nợ ($r = 0{,}398$), chiếm 27,5\% tổng mức quan trọng (gain) của mô hình tốt nhất và đứng đầu trong phân tích SHAP; \texttt{paid\_full} đứng thứ hai theo gain.
+
+    \item \textbf{SMOTE dịch chuyển mô hình về phía ưu tiên Recall:} các mô hình huấn luyện trên dữ liệu đã cân bằng có Recall cao hơn baseline 15--22 điểm phần trăm trong khi ROC-AUC gần như không đổi. Điều này cho thấy SMOTE chủ yếu thay đổi điểm vận hành của mô hình, phù hợp với mục tiêu hạn chế bỏ sót khách hàng rủi ro.
+
+    \item \textbf{Optuna giúp tìm cấu hình đơn giản hơn:} cả hai mô hình hội tụ về cây nông hơn (\texttt{max\_depth}~$=4$) với tốc độ học thấp hơn. So với bản mặc định, ROC-AUC tăng 0,001--0,005 và Recall tăng khoảng 6,5 điểm phần trăm (một phần nhờ huấn luyện lại trên tập lớn hơn).
+
+    \item \textbf{Mô hình giải thích được và hợp lý về nghiệp vụ:} SHAP xác nhận hành vi thanh toán (số tháng trễ hạn, trạng thái tháng gần nhất, thanh toán đầy đủ) là các yếu tố quyết định, đồng thời chỉ ra các biến nhân khẩu học có ảnh hưởng đáng kể cần được giám sát.
 
 \end{itemize}
 
-\subsection{Khuyến Nghị Chi Tiết}
+\section{Ứng dụng thực tế}
+
+Mô hình \textbf{XGBoost Tuned} được đề xuất làm mô hình chính cho bài toán sàng lọc rủi ro, với các ứng dụng:
+
+\begin{itemize}
+
+    \item \textbf{Cảnh báo sớm:} xếp hạng khách hàng theo xác suất vỡ nợ dự báo để bộ phận thu hồi nợ ưu tiên liên hệ nhóm rủi ro cao.
+
+    \item \textbf{Hỗ trợ quyết định hạn mức:} dùng xác suất dự báo làm một đầu vào cho việc điều chỉnh hạn mức tín dụng cá nhân hóa, thay vì dùng trực tiếp nhãn 0/1.
+
+    \item \textbf{Giải thích quyết định:} giá trị SHAP cho từng khách hàng giúp đội quản trị rủi ro giải thích lý do một hồ sơ bị đánh giá rủi ro cao.
+
+    \item \textbf{Điều chỉnh ngưỡng theo mục tiêu kinh doanh:} vì ROC-AUC của các mô hình gần như tương đương, việc chọn ngưỡng phân loại phù hợp với chi phí thực tế của False Negative và False Positive có thể quan trọng không kém việc chọn thuật toán.
+
+\end{itemize}
 
 \begin{table}[H]
     \centering
-    \caption{Khuyến Nghị Model Theo Business Context}
+    \caption{Khuyến nghị mô hình theo mục tiêu sử dụng}
     \label{tab:recommendation}
     \begin{tabular}{|l|l|l|}
         \hline
         \rowcolor{Gray}
-        \textbf{Mục Tiêu Ngân Hàng} & \textbf{Model Khuyến Nghị} & \textbf{Chỉ số tham chiếu} \\ \hline
-        Tối thiểu hóa rủi ro vỡ nợ (bắt nhiều nhất) & XGBoost Tuned & Recall = 0.5712 \\ \hline
-        Cân bằng hiệu năng tổng thể & XGBoost Tuned & ROC-AUC = 0.7545 \\ \hline
-        Cân bằng Precision và Recall & LightGBM Tuned & F1 = 0.5052 \\ \hline
-        Hiệu năng vận hành trong production & LightGBM Tuned & Tốc độ inference nhanh hơn \\ \hline
+        \textbf{Mục tiêu} & \textbf{Mô hình khuyến nghị} & \textbf{Chỉ số tham chiếu} \\ \hline
+        Phát hiện nhiều ca vỡ nợ nhất & XGBoost Tuned & Recall = 0,5735 \\ \hline
+        Khả năng xếp hạng rủi ro tổng thể & XGBoost / LightGBM Tuned & ROC-AUC $\approx$ 0,755 \\ \hline
+        Hạn chế cảnh báo sai, dễ giải thích & Logistic Regression & Precision = 0,6629 \\ \hline
     \end{tabular}
 \end{table}
 
-\section{Giới Hạn và Hạn Chế}
-
-Mặc dù mô hình đạt kết quả tốt, vẫn tồn tại một số hạn chế cần lưu ý:
-
-\begin{itemize}
-
-    \item \textbf{Dữ liệu thời gian cố định:} Tập dữ liệu chỉ từ năm 2005 (Đài Loan), không đại diện xu hướng kinh tế hiện tại. Điều kiện kinh tế, lãi suất, lạm phát thời kỳ 2005 khác xa so với hiện nay.
-    
-    \item \textbf{Phạm vi địa lý hẹp:} Dữ liệu chỉ từ một quốc gia (Đài Loan), không nhất thiết áp dụng cho các nước khác có nền kinh tế hoặc hành vi tiêu dùng khác.
-    
-    \item \textbf{Không bao gồm tín hiệu phi cấu trúc:} Model chỉ sử dụng 24 biến cấu trúc từ lịch sử giao dịch. Không có:
-    \begin{itemize}
-        \item \textit{Text features} từ dữ liệu văn bản.
-        \item \textit{Image features} từ giấy tờ định danh.
-        \item \textit{Alternative data} như lịch sử mua hàng trực tuyến.
-        \item \textit{Macroeconomic features} như lãi suất hay chỉ số kinh tế vĩ mô.
-    \end{itemize}
-    
-    \item \textbf{Tính lỗi thời của dữ liệu:} Tập dữ liệu từ năm 2005 không phản ánh được những thay đổi trong hành vi tiêu dùng hiện đại như mua trước trả sau (BNPL), ví điện tử, hay các cú sốc kinh tế lớn như đại dịch COVID-19.
-    
-    \item \textbf{Hạn chế của SMOTE:} Mặc dù SMOTE cải thiện hiệu năng, nhưng không hoàn toàn mô phỏng được phân phối thực tế của các tổ chức có tỷ lệ vỡ nợ thấp hơn (5--10\%).
-    
-    \item \textbf{Precision còn hạn chế:} Mức Precision tương đối thấp của các mô hình Tuned (khoảng 0.45) cho thấy tỷ lệ cảnh báo sai (False Positive) còn cao, cần cân nhắc khi triển khai để tránh từ chối cấp tín dụng oan cho khách hàng tốt.
-    
-    \item \textbf{Interpretability vs. Accuracy tradeoff:} Gradient boosting là ``black box'' --- khó giải thích hơn Logistic Regression. Regulatory (như Basel III) có thể yêu cầu mô hình giải thích được.
-
-\end{itemize}
-
-\section{Hướng Phát Triển Tiếp Theo}
+\section{Giới hạn và hạn chế}
+\label{sec:limitations}
 
 \begin{itemize}
 
-    \item \textbf{Mô hình Deep Learning:} Sử dụng Neural Networks chuyên dụng cho dữ liệu dạng bảng như TabNet hay NODE để so sánh mức trích xuất đặc trưng tự động với các mô hình cây, hoặc LSTM cho dữ liệu time-series thanh toán.
-    
-    \item \textbf{Multimodal Learning:} Kết hợp dữ liệu cấu trúc với dữ liệu văn bản và hình ảnh giấy tờ.
+    \item \textbf{Dữ liệu cũ và hẹp về địa lý:} dữ liệu chỉ gồm khách hàng tại Đài Loan trong 6 tháng của năm 2005. Điều kiện kinh tế, lãi suất và hành vi tiêu dùng hiện đại (mua trước trả sau, ví điện tử, các cú sốc như COVID-19) không được phản ánh.
 
-    \item \textbf{Model Explainability:} Tích hợp SHAP (SHapley Additive exPlanations) hoặc LIME để giải thích quyết định model cho stakeholders.
+    \item \textbf{Chỉ dùng dữ liệu có cấu trúc:} mô hình chỉ sử dụng 27 đặc trưng dạng bảng; chưa có dữ liệu văn bản, dữ liệu thay thế (alternative data) hay chỉ số kinh tế vĩ mô.
 
-    \item \textbf{Online Learning \& Retraining:} Xây dựng pipeline MLOps để:
-    \begin{itemize}
-        \item Tái huấn luyện model định kỳ với dữ liệu mới.
-        \item Phát hiện model drift (performance degradation) và cảnh báo sớm.
-        \item A/B testing giữa các phiên bản model.
-    \end{itemize}
+    \item \textbf{Đánh giá dựa trên một lần chia dữ liệu:} chưa thực hiện cross-validation hay lặp lại với nhiều seed, nên chưa thể khẳng định chênh lệch nhỏ giữa các mô hình (ví dụ 0,0008 ROC-AUC giữa XGBoost và LightGBM Tuned) có ý nghĩa thống kê.
 
-    \item \textbf{Federated Learning:} Huấn luyện trên dữ liệu của nhiều ngân hàng mà vẫn giữ được privacy.
-    
-    \item \textbf{Tối ưu hóa đa mục tiêu (Multi-objective Optimization):} Thay vì chỉ tối ưu hóa ROC-AUC, có thể thiết kế hàm mục tiêu gắn liền với lợi nhuận kinh doanh thực tế để mô hình phù hợp hơn với từng tổ chức.
+    \item \textbf{So sánh chưa hoàn toàn đồng nhất:} các mô hình Tuned được huấn luyện lại trên 24.000 mẫu gốc, trong khi baseline và mô hình mặc định chỉ dùng 19.200 mẫu (Bảng~\ref{tab:train_data}).
+
+    \item \textbf{Hạn chế của SMOTE:} SMOTE nội suy cả các biến phân loại, tạo ra giá trị không có thật; ngoài ra chưa có thí nghiệm đối chứng (cùng mô hình, không dùng SMOTE) để định lượng riêng tác động của SMOTE.
+
+    \item \textbf{Ngưỡng phân loại cố định 0,5:} chưa tối ưu ngưỡng theo chi phí kinh doanh. Precision của các mô hình boosting (khoảng 0,45) nghĩa là hơn một nửa số cảnh báo là sai, có thể dẫn đến từ chối oan khách hàng tốt nếu dùng trực tiếp để ra quyết định.
+
+    \item \textbf{Tính công bằng:} mô hình sử dụng các thuộc tính nhạy cảm như giới tính và tình trạng hôn nhân, và SHAP cho thấy các biến này có ảnh hưởng đáng kể. Trong thực tế, nhiều khung pháp lý về cho vay công bằng hạn chế việc phân biệt đối xử dựa trên các thuộc tính này, nên cần đánh giá lại hoặc loại bỏ chúng trước khi triển khai.
 
 \end{itemize}
 
-\section{Tài Nguyên Mã Nguồn Mở (Source Code)}
-
-Để đảm bảo tính minh bạch, khả năng tái lập (reproducibility) và đóng góp cho cộng đồng học thuật, toàn bộ mã nguồn của dự án này --- bao gồm các quy trình tiền xử lý dữ liệu, huấn luyện mô hình, tinh chỉnh siêu tham số và kịch bản đánh giá --- đều được mã nguồn mở công khai.
+\section{Hướng phát triển tiếp theo}
 
 \begin{itemize}
-    \item \textbf{Kho lưu trữ GitHub:} \url{https://github.com/vietcuong13/credit-rick-scoring.git}
-    \item \textbf{Ngôn ngữ \& Công nghệ lõi:} Python 3.10+, Scikit-learn, XGBoost, LightGBM, Optuna, SHAP.
-    \item \textbf{Hướng dẫn sử dụng:} Tại kho lưu trữ có đính kèm tệp \texttt{README.md} cung cấp đầy đủ hướng dẫn cài đặt môi trường độc lập (thông qua \texttt{requirements.txt}) và thực thi đường ống (pipeline) tự động để tái tạo lại toàn bộ kết quả của báo cáo này.
+
+    \item \textbf{Đánh giá chặt chẽ hơn:} dùng stratified $k$-fold cross-validation cho cả tinh chỉnh và đánh giá; huấn luyện mọi mô hình trên cùng một tập dữ liệu; báo cáo khoảng tin cậy của ROC-AUC.
+
+    \item \textbf{Thí nghiệm đối chứng cho cân bằng dữ liệu:} so sánh SMOTE với không cân bằng, \texttt{class\_weight}/\texttt{scale\_pos\_weight} và \texttt{SMOTENC} (phiên bản SMOTE dành cho dữ liệu có biến phân loại).
+
+    \item \textbf{Tối ưu ngưỡng và hàm mục tiêu theo chi phí:} chọn ngưỡng dựa trên chi phí thực tế của False Negative/False Positive, hoặc thiết kế hàm mục tiêu gắn với lợi nhuận kinh doanh thay vì chỉ ROC-AUC.
+
+    \item \textbf{Đánh giá công bằng:} đo các chỉ số fairness theo nhóm giới tính, hôn nhân và so sánh hiệu năng khi loại bỏ các thuộc tính nhạy cảm.
+
+    \item \textbf{Mô hình chuỗi thời gian và Deep Learning:} khai thác chuỗi 6 tháng của \texttt{PAY\_i}, \texttt{BILL\_AMT}, \texttt{PAY\_AMT} bằng LSTM hoặc các mô hình cho dữ liệu bảng như TabNet.
+
+    \item \textbf{MLOps:} xây dựng pipeline tái huấn luyện định kỳ, giám sát data drift và hiệu năng mô hình, và A/B testing giữa các phiên bản.
+
 \end{itemize}
 
-\section{Kết Luận Cuối}
+\section{Tài nguyên mã nguồn}
 
-Qua dự án này, chúng tôi đã xây dựng một mô hình \textbf{dự báo rủi ro tín dụng hiệu quả}, trong đó XGBoost Tuned là lựa chọn nổi bật nếu ưu tiên ROC-AUC và Recall tối đa, còn LightGBM Tuned là phương án phù hợp nếu ưu tiên F1 cân bằng và tốc độ production. Mô hình không chỉ đạt độ chính xác tốt mà còn cung cấp \textbf{feature importance rõ ràng}, giúp team quản lý rủi ro hiểu được các yếu tố chính gây ra vỡ nợ. Kỹ nghệ đặc trưng (\textit{Feature Engineering}) tỏ rõ giá trị, với \texttt{late\_payment\_count} chiếm 33.58\% tầm quan trọng trong mô hình tốt nhất --- chứng minh rằng \textit{\textbf{domain knowledge}} kết hợp với \textit{\textbf{machine learning}} là cách tiếp cận đúng cho các bài toán tài chính.
+Toàn bộ mã nguồn của dự án --- gồm tiền xử lý dữ liệu, huấn luyện, tinh chỉnh siêu tham số, đánh giá và giải thích mô hình --- được công khai để đảm bảo khả năng tái lập.
+
+\begin{itemize}
+    \item \textbf{Kho lưu trữ GitHub:} \url{https://github.com/vietcuong13/credit-rick-scoring}
+    \item \textbf{Công nghệ chính:} Python 3.14, pandas 3.1, scikit-learn 1.9, imbalanced-learn 0.14, XGBoost 3.4, LightGBM 4.7, Optuna 5.1, SHAP 0.54.
+    \item \textbf{Tái lập kết quả:} cài đặt thư viện từ \texttt{requirements.txt} và chạy \texttt{python src/main.py}. Với các hạt giống ngẫu nhiên đã cố định (chia dữ liệu, SMOTE, mô hình và Optuna) và đúng các phiên bản thư viện nêu trên, toàn bộ số liệu và hình trong Chương~4 được tái tạo chính xác tại thư mục \texttt{outputs/compares/}.
+\end{itemize}
+
+\section{Kết luận chung}
+
+Dự án cho thấy một quy trình học máy được thiết kế cẩn thận có thể dự báo rủi ro vỡ nợ thẻ tín dụng với ROC-AUC khoảng 0,755 và phát hiện được khoảng 57\% khách hàng vỡ nợ. Bài học quan trọng nhất không nằm ở việc chọn XGBoost hay LightGBM --- hai mô hình gần như tương đương --- mà ở chỗ \textbf{các đặc trưng hành vi được thiết kế dựa trên hiểu biết nghiệp vụ} (đặc biệt là số tháng trễ hạn) mang lại phần lớn sức mạnh dự báo, và \textbf{việc lựa chọn chiến lược cân bằng dữ liệu cùng ngưỡng quyết định} quyết định mô hình nghiêng về phát hiện rủi ro hay hạn chế cảnh báo sai. Để đưa vào ứng dụng thực tế, mô hình cần được đánh giá thêm bằng kiểm định chéo, tối ưu ngưỡng theo chi phí và kiểm tra tính công bằng.

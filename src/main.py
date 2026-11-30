@@ -5,7 +5,9 @@ from pathlib import Path
 import matplotlib
 matplotlib.use('Agg')
 
+import json
 import optuna
+from sklearn.metrics import confusion_matrix
 from sklearn.model_selection import train_test_split
 
 from data_processing.balance_data import apply_smote, create_sample
@@ -85,7 +87,7 @@ def main():
     
     # Model 4: XGBoost with Bayesian hyperparameter optimization (30 trials)
     print("\n===== OPTUNA TUNING XGBOOST =====")
-    study_xgb = optuna.create_study(direction="maximize")
+    study_xgb = optuna.create_study(direction="maximize", sampler=optuna.samplers.TPESampler(seed=42))
     study_xgb.optimize(
         lambda trial: objective_xgb(
             trial=trial, X_resample=X_resample, y_resample=y_resample, 
@@ -104,7 +106,7 @@ def main():
 
     # Model 5: LightGBM with Bayesian hyperparameter optimization (30 trials)
     print("\n===== OPTUNA TUNING LIGHTGBM =====")
-    study_lgb = optuna.create_study(direction="maximize")
+    study_lgb = optuna.create_study(direction="maximize", sampler=optuna.samplers.TPESampler(seed=42))
     study_lgb.optimize(
         lambda trial: objective_lgb(
             trial=trial, X_resample=X_resample, y_resample=y_resample, 
@@ -138,6 +140,24 @@ def main():
     
     # Generate feature importance plot from best model (LightGBM Tuned)
     plot_feature_importance(xgb_best_model, X_train, "feature_importance_best.png")
+
+    # Save run summary (best params, data sizes, confusion matrices) for reporting
+    from evaluation.compare import OUTPUT_PATH as _OUT
+    summary = {
+        "sizes": {
+            "train_full": len(X_train_full), "train_inner": len(X_train), "val": len(X_val),
+            "test": len(X_test), "smote_inner": len(X_resample), "smote_full": len(X_resample_full),
+        },
+        "best_params": {"xgb": study_xgb.best_params, "lgb": study_lgb.best_params},
+        "best_val_auc": {"xgb": study_xgb.best_value, "lgb": study_lgb.best_value},
+        "confusion": {
+            "baseline": confusion_matrix(y_test, y_pred_base).tolist(),
+            "xgb_tuned": confusion_matrix(y_test, y_pred_xgb_best).tolist(),
+            "lgb_tuned": confusion_matrix(y_test, y_pred_lgb_best).tolist(),
+        },
+    }
+    with open(_OUT / "run_summary.json", "w", encoding="utf-8") as f:
+        json.dump(summary, f, indent=2)
 
     print("\n===== SHAP EXPLAINABILITY =====")
     shap_path = generate_shap_summary(xgb_best_model, X_train, filename="shap_summary_xgb_best")
